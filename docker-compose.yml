@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: docintel
+      POSTGRES_USER: docintel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docintel"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://docintel:${POSTGRES_PASSWORD:-change-me}@db:5432/docintel
+      STORAGE_DIR: /data/uploads
+      EMBEDDED_WORKER: "false"          # processing runs in the worker service
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      API_KEY: ${API_KEY:-}
+      CORS_ORIGINS: http://localhost:8080
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend_env
+      WORKER_THREADS: "2"
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      db: {condition: service_healthy}
+    deploy:
+      replicas: 2                       # scale out with: docker compose up --scale worker=N
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_KEY: ${API_KEY:-}
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  uploads:

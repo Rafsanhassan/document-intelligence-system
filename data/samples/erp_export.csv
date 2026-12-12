@@ -1,0 +1,12 @@
+Invoice export;;;;;;;
+invoice_id;invoice_date;seller;buyer;net_amount;tax_amount;gross_amount;ccy
+INV-2026051;2025-07-09;Atlas Industrial Parts;Orion Manufacturing Inc;16619,55;1661,95;18281,50;EUR
+NW/2026/0052;2025-09-22;Atlas Industrial Parts;Vertex Software GmbH;5906,67;1181,33;7088,00;GBP
+A50371;2026-10-11;Granite and Oak Furniture;Lakeside Hospitality Ltd;6108,98;916,35;7025,33;BDT
+INV-2026054;2026-10-21;Helios Energy Systems;Harbor Construction LLC;1955,46;391,09;2346,55;GBP
+NW/2026/0055;2025-12-19;Northwind Components Ltd;Harbor Construction LLC;15753,52;3150,70;18864,22;USD
+A50392;2025-05-05;Bluepeak Logistics;Orion Manufacturing Inc;13898,53;1389,85;15288,38;GBP
+INV-2026057;2026-06-25;Bluepeak Logistics;Pinnacle Finance Corp;36687,54;1834,38;38521,92;BDT
+NW/2026/0058;2025-11-19;Atlas Industrial Parts;Evergreen Schools Trust;6654,82;332,74;6987,56;GBP
+A50413;2026-11-09;Crescent Foods Ltd;Vertex Software GmbH;3502,62;525,39;4028,01;USD
+INV-2026060;2026-04-01;Helios Energy Systems;Orion Manufacturing Inc;6307,08;315,35;6622,43;GBP
