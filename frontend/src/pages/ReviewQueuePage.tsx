@@ -60,6 +60,7 @@ export default function ReviewQueuePage() {
   return (
     <div>
       <h1>Review queue</h1>
+      <p className="muted">Open an invoice, compare it with the original file, then correct the values or approve it as it is.</p>
       <ErrorBanner message={stats.error} />
       {s && (
         <div className="tiles">
@@ -67,6 +68,7 @@ export default function ReviewQueuePage() {
           <Tile label="Invoices" value={sum(s.invoices)} />
           <Tile label="Needs review" value={s.invoices["needs_review"] ?? 0} />
           <Tile label="Validated" value={s.invoices["validated"] ?? 0} />
+          <Tile label="Approved" value={s.invoices["approved"] ?? 0} />
           <Tile label="Failed documents" value={s.documents["failed"] ?? 0} />
           <Tile label="Jobs in flight" value={(s.jobs["queued"] ?? 0) + (s.jobs["processing"] ?? 0) + (s.jobs["running"] ?? 0)} />
           <Tile label="Avg processing" value={fmtMs(s.avg_processing_ms)} />

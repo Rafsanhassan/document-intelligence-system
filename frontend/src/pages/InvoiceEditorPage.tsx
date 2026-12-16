@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
-  InvoiceOut, InvoicePatch, LineItemInput, errorMessage, getCorrections, getInvoice,
-  patchInvoice, revalidateInvoice,
+  InvoiceOut, InvoicePatch, LineItemInput, approveInvoice, documentFileUrl, errorMessage, getCorrections, getInvoice,
+  hasApiKey, openDocumentFile, patchInvoice, reopenInvoice, revalidateInvoice,
 } from "../api";
 import { ErrorBanner, StatusChip, fmtDate, useLoad } from "../ui";
 
@@ -149,8 +149,11 @@ export default function InvoiceEditorPage() {
     setError(null);
     setNotice(null);
     try {
-      applyResult(await patchInvoice(id, patch.body));
-      setNotice("Saved. The invoice has been re-validated.");
+      const inv = await patchInvoice(id, patch.body);
+      applyResult(inv);
+      setNotice(inv.status === "validated"
+        ? "Saved. Every check passes now, so the invoice is validated and has left the review queue."
+        : "Saved, but some checks still fail. Correct those values too, or approve the invoice if they are right.");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -158,13 +161,13 @@ export default function InvoiceEditorPage() {
     }
   };
 
-  const revalidate = async () => {
+  const run = async (action: (id: string) => Promise<InvoiceOut>, done: string) => {
     setSaving(true);
     setError(null);
     setNotice(null);
     try {
-      applyResult(await revalidateInvoice(id));
-      setNotice("Invoice re-validated.");
+      applyResult(await action(id));
+      setNotice(done);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -189,6 +192,12 @@ export default function InvoiceEditorPage() {
     setForm({ ...form, lines: [...form.lines, { description: "", quantity: "", unit_price: "", amount: "" }] });
   const removeLine = (i: number) => setForm({ ...form, lines: form.lines.filter((_, j) => j !== i) });
 
+  const openOriginal = hasApiKey ? (
+    <button onClick={() => openDocumentFile(loaded.document_id).catch((e) => setError(errorMessage(e)))}>Open original file</button>
+  ) : (
+    <a className="btn" href={documentFileUrl(loaded.document_id)} target="_blank" rel="noreferrer">Open original file</a>
+  );
+
   const fieldClass = (k: string) => (issueFields.has(k) ? "field flagged" : "field");
   const present = (k: string, v: string) => v.trim() !== "" || (loaded as unknown as Record<string, unknown>)[k] != null;
 
@@ -212,6 +221,33 @@ export default function InvoiceEditorPage() {
       </p>
       <ErrorBanner message={error ?? loadError} onClose={() => setError(null)} />
       {notice && <div className="banner banner-info">{notice}</div>}
+
+      {loaded.status === "needs_review" && (
+        <div className="card">
+          <h3>This invoice needs your review</h3>
+          <ol>
+            <li>Open the original file and compare it with the values below.</li>
+            <li><strong>Something is wrong?</strong> Correct it and press <strong>Save changes</strong>.</li>
+            <li><strong>Everything is right?</strong> Press <strong>Approve as correct</strong>.</li>
+          </ol>
+          <div className="actions">
+            {openOriginal}
+            <button className="primary" disabled={saving || dirty} onClick={() => run(approveInvoice, "Approved. The invoice has left the review queue.")}>
+              Approve as correct
+            </button>
+            {dirty && <span className="muted">Save or discard your changes first.</span>}
+          </div>
+        </div>
+      )}
+      {loaded.status === "approved" && (
+        <div className="card">
+          <p>A reviewer checked this invoice and approved it as it is. The issues stay listed for the record.</p>
+          <div className="actions">
+            {openOriginal}
+            <button disabled={saving || dirty} onClick={() => run(reopenInvoice, "Back in the review queue.")}>Reopen review</button>
+          </div>
+        </div>
+      )}
 
       <div className="two-col">
         <div>
@@ -264,7 +300,7 @@ export default function InvoiceEditorPage() {
                   const u = parseNum(l.unit_price);
                   const a = parseNum(l.amount);
                   const computed = typeof q === "number" && typeof u === "number" ? q * u : null;
-                  const mismatch = computed !== null && typeof a === "number" && Math.abs(computed - a) > 0.01;
+                  const mismatch = computed !== null && typeof a === "number" && Math.abs(computed - a) > Math.max(0.02, Math.abs(q as number) * 0.005) + 1e-6;
                   return (
                     <tr key={i} className={mismatch ? "mismatch" : ""}>
                       <td><input value={l.description} onChange={(e) => setLine(i, "description", e.target.value)} /></td>
@@ -289,7 +325,7 @@ export default function InvoiceEditorPage() {
               {saving ? "Working..." : "Save changes"}
             </button>
             <button disabled={!dirty || saving} onClick={() => setForm(toForm(loaded))}>Discard changes</button>
-            <button disabled={saving || dirty} onClick={revalidate}>Re-validate</button>
+            <button disabled={saving || dirty} onClick={() => run(revalidateInvoice, "Checks run again.")}>Run checks again</button>
           </div>
         </div>
 
@@ -319,7 +355,7 @@ export default function InvoiceEditorPage() {
           </div>
 
           <div className="card">
-            <h3>Correction history</h3>
+            <h3>Review history</h3>
             <ErrorBanner message={corrections.error} />
             {corrections.data && corrections.data.length === 0 && <p className="muted">No corrections yet.</p>}
             {corrections.data && corrections.data.length > 0 && (
@@ -350,5 +386,5 @@ function fmtValue(v: unknown): string {
   if (v === null || v === undefined || v === "") return "(empty)";
   if (Array.isArray(v)) return `${v.length} line item${v.length === 1 ? "" : "s"}`;
   if (typeof v === "object") return JSON.stringify(v);
-  return String(v);
+  return String(v).replace(/^needs_review$/, "needs review");
 }

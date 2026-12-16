@@ -107,7 +107,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
   display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--grey-bg); color: var(--grey); text-transform: capitalize; border: 1px solid transparent;
 }
-.chip-completed, .chip-validated, .chip-ok, .chip-done, .chip-succeeded, .chip-success { background: var(--green-bg); color: var(--green); }
+.chip-completed, .chip-validated, .chip-approved, .chip-ok, .chip-done, .chip-succeeded, .chip-success { background: var(--green-bg); color: var(--green); }
 .chip-needs_review, .chip-warning, .chip-retrying { background: var(--amber-bg); color: var(--amber); }
 .chip-failed, .chip-error, .chip-dead { background: var(--red-bg); color: var(--red); }
 .chip-processing, .chip-running { background: var(--blue-bg); color: var(--blue); }
