@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-12T09:28:11+00:00",
+ "generated_at": "2026-12-16T09:22:42+00:00",
  "environment": {
   "python": "3.13.7",
   "platform": "Windows-11-10.0.26300-SP0",
@@ -23,13 +23,14 @@
   "line_items_recall_pct": 99.06,
   "validation_defects_detected_pct": 100.0,
   "clean_invoices_flagged_for_review_pct": 10.18,
-  "processing_ms_mean": 1768,
-  "processing_ms_p50": 428,
-  "processing_ms_p95": 2176,
-  "bulk_digital_pdf_pages_per_s": 42.5,
-  "bulk_digital_pdf": "300 pages in 7.1 s",
-  "bulk_scanned_pdf_s_per_page": 2.0
+  "processing_ms_mean": 1950,
+  "processing_ms_p50": 489,
+  "processing_ms_p95": 2806,
+  "bulk_digital_pdf_pages_per_s": 37.1,
+  "bulk_digital_pdf": "300 pages in 8.1 s",
+  "bulk_scanned_pdf_s_per_page": 2.06
  },
+ "includes_bulk": true,
  "field_accuracy_pct": {
   "invoice_number": 97.01,
   "invoice_date": 100.0,
@@ -58,73 +59,73 @@
  },
  "processing_ms_by_category": {
   "bulk_pdf": {
-   "mean": 7065,
-   "max": 7065,
+   "mean": 8087,
+   "max": 8087,
    "files": 1
   },
   "bulk_scanned_pdf": {
-   "mean": 40021,
-   "max": 40021,
+   "mean": 41166,
+   "max": 41166,
    "files": 1
   },
   "digital_pdf": {
-   "mean": 28,
-   "max": 65,
+   "mean": 32,
+   "max": 54,
    "files": 15
   },
   "heldout_layout_digital": {
-   "mean": 29,
-   "max": 38,
+   "mean": 28,
+   "max": 29,
    "files": 8
   },
   "heldout_layout_scanned": {
-   "mean": 2024,
-   "max": 2176,
+   "mean": 2222,
+   "max": 2363,
    "files": 4
   },
   "image_heavy": {
-   "mean": 1869,
-   "max": 1911,
+   "mean": 2037,
+   "max": 2076,
    "files": 3
   },
   "image_light": {
-   "mean": 1960,
-   "max": 2031,
+   "mean": 2209,
+   "max": 2299,
    "files": 4
   },
   "image_medium": {
-   "mean": 1834,
-   "max": 1975,
+   "mean": 2052,
+   "max": 2188,
    "files": 6
   },
   "multi_invoice_pdf": {
-   "mean": 428,
-   "max": 428,
+   "mean": 489,
+   "max": 489,
    "files": 1
   },
   "scanned_pdf": {
-   "mean": 2002,
-   "max": 2210,
+   "mean": 2514,
+   "max": 2888,
    "files": 8
   },
   "spreadsheet_csv": {
-   "mean": 91,
-   "max": 91,
+   "mean": 114,
+   "max": 114,
    "files": 1
   },
   "spreadsheet_xls": {
-   "mean": 95,
-   "max": 95,
+   "mean": 96,
+   "max": 96,
    "files": 1
   },
   "spreadsheet_xlsx": {
-   "mean": 289,
-   "max": 289,
+   "mean": 321,
+   "max": 321,
    "files": 1
   },
   "spreadsheet_xlsx_form": {
-   "mean": 29,
-   "max": 29,
+   "mean": 33,
+   "max": 33,
    "files": 1
   }
  },
@@ -133,7 +134,7 @@
   "keyword": {
    "queries": 30,
    "hit_at_5": 100.0,
-   "avg_latency_ms": 6.6
+   "avg_latency_ms": 7.5
   },
   "semantic": {
    "queries": 30,
@@ -143,7 +144,7 @@
   "hybrid": {
    "queries": 30,
    "hit_at_5": 100.0,
-   "avg_latency_ms": 17.0
+   "avg_latency_ms": 15.9
   }
  },
  "sample_errors": {
@@ -281,7 +282,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 65,
+   "processing_ms": 54,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -292,7 +293,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 32,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -303,7 +304,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 34,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -314,7 +315,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 33,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -325,7 +326,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 26,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -336,7 +337,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 24,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -347,7 +348,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 30,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -358,7 +359,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 23,
+   "processing_ms": 27,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -369,7 +370,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 33,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -380,7 +381,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 28,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -391,7 +392,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 30,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -413,7 +414,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 27,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -424,7 +425,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 24,
+   "processing_ms": 32,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -435,7 +436,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 24,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -446,7 +447,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2210,
+   "processing_ms": 2888,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -457,7 +458,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1910,
+   "processing_ms": 2137,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -468,7 +469,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2124,
+   "processing_ms": 2806,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -479,7 +480,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1996,
+   "processing_ms": 2536,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -490,7 +491,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1920,
+   "processing_ms": 2538,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -501,7 +502,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2076,
+   "processing_ms": 2441,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -512,7 +513,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2050,
+   "processing_ms": 2512,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -523,7 +524,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1726,
+   "processing_ms": 2257,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -534,7 +535,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1792,
+   "processing_ms": 2056,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -545,7 +546,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1926,
+   "processing_ms": 2053,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -556,7 +557,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1865,
+   "processing_ms": 2039,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -567,7 +568,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2028,
+   "processing_ms": 2274,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -578,7 +579,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1975,
+   "processing_ms": 2155,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -589,7 +590,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1911,
+   "processing_ms": 2076,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -600,7 +601,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1988,
+   "processing_ms": 2207,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -611,7 +612,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1690,
+   "processing_ms": 1878,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -622,7 +623,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1831,
+   "processing_ms": 1997,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -633,7 +634,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1784,
+   "processing_ms": 1958,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -644,7 +645,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1850,
+   "processing_ms": 2188,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -655,7 +656,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1782,
+   "processing_ms": 2078,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -666,7 +667,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2031,
+   "processing_ms": 2299,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -677,7 +678,7 @@
    "status": "completed",
    "pages": 11,
    "ocr_pages": 0,
-   "processing_ms": 428,
+   "processing_ms": 489,
    "invoices_expected": 10,
    "invoices_found": 10,
    "error": null
@@ -688,7 +689,7 @@
    "status": "needs_review",
    "pages": 3,
    "ocr_pages": 0,
-   "processing_ms": 289,
+   "processing_ms": 321,
    "invoices_expected": 8,
    "invoices_found": 8,
    "error": null
@@ -699,7 +700,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 95,
+   "processing_ms": 96,
    "invoices_expected": 5,
    "invoices_found": 5,
    "error": null
@@ -710,7 +711,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 91,
+   "processing_ms": 114,
    "invoices_expected": 10,
    "invoices_found": 10,
    "error": null
@@ -721,7 +722,7 @@
    "status": "completed",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 29,
+   "processing_ms": 33,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -776,7 +777,7 @@
    "status": "needs_review",
    "pages": 300,
    "ocr_pages": 0,
-   "processing_ms": 7065,
+   "processing_ms": 8087,
    "invoices_expected": 300,
    "invoices_found": 300,
    "error": null
@@ -787,7 +788,7 @@
    "status": "needs_review",
    "pages": 20,
    "ocr_pages": 20,
-   "processing_ms": 40021,
+   "processing_ms": 41166,
    "invoices_expected": 20,
    "invoices_found": 20,
    "error": null
@@ -798,7 +799,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 27,
+   "processing_ms": 28,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -809,7 +810,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 28,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -820,7 +821,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 34,
+   "processing_ms": 28,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -831,7 +832,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 30,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -842,7 +843,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 25,
+   "processing_ms": 26,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -853,7 +854,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 38,
+   "processing_ms": 26,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -864,7 +865,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 28,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -875,7 +876,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 0,
-   "processing_ms": 27,
+   "processing_ms": 29,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -886,7 +887,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1959,
+   "processing_ms": 2117,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -897,7 +898,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 1935,
+   "processing_ms": 2092,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -908,7 +909,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2024,
+   "processing_ms": 2316,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
@@ -919,7 +920,7 @@
    "status": "needs_review",
    "pages": 1,
    "ocr_pages": 1,
-   "processing_ms": 2176,
+   "processing_ms": 2363,
    "invoices_expected": 1,
    "invoices_found": 1,
    "error": null
