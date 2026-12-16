@@ -1,5 +1,5 @@
 export type DocStatus = "queued" | "processing" | "completed" | "needs_review" | "failed";
-export type InvoiceStatus = "validated" | "needs_review" | "approved";
+export type InvoiceStatus = "validated" | "needs_review" | "approved" | "rejected";
 
 export interface DocumentOut {
   id: string;
@@ -344,6 +344,9 @@ export const revalidateInvoice = (id: string) =>
 
 export const approveInvoice = (id: string) =>
   request<InvoiceOut>(`/api/invoices/${id}/approve`, { method: "POST" });
+
+export const rejectInvoice = (id: string) =>
+  request<InvoiceOut>(`/api/invoices/${id}/reject`, { method: "POST" });
 
 export const reopenInvoice = (id: string) =>
   request<InvoiceOut>(`/api/invoices/${id}/reopen`, { method: "POST" });

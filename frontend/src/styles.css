@@ -109,7 +109,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
 }
 .chip-completed, .chip-validated, .chip-approved, .chip-ok, .chip-done, .chip-succeeded, .chip-success { background: var(--green-bg); color: var(--green); }
 .chip-needs_review, .chip-warning, .chip-retrying { background: var(--amber-bg); color: var(--amber); }
-.chip-failed, .chip-error, .chip-dead { background: var(--red-bg); color: var(--red); }
+.chip-failed, .chip-rejected, .chip-error, .chip-dead { background: var(--red-bg); color: var(--red); }
 .chip-processing, .chip-running { background: var(--blue-bg); color: var(--blue); }
 .chip-queued { background: var(--grey-bg); color: var(--grey); }
 .chip-kind { background: var(--accent-soft); color: var(--accent); text-transform: uppercase; font-size: 11px; }

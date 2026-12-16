@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   InvoiceOut, InvoicePatch, LineItemInput, approveInvoice, documentFileUrl, errorMessage, getCorrections, getInvoice,
-  hasApiKey, openDocumentFile, patchInvoice, reopenInvoice, revalidateInvoice,
+  hasApiKey, openDocumentFile, patchInvoice, rejectInvoice, reopenInvoice, revalidateInvoice,
 } from "../api";
 import { ErrorBanner, StatusChip, fmtDate, useLoad } from "../ui";
 
@@ -229,19 +229,25 @@ export default function InvoiceEditorPage() {
             <li>Open the original file and compare it with the values below.</li>
             <li><strong>Something is wrong?</strong> Correct it and press <strong>Save changes</strong>.</li>
             <li><strong>Everything is right?</strong> Press <strong>Approve as correct</strong>.</li>
+            <li><strong>Should it not be used?</strong> For an extra copy of the same invoice, press <strong>Reject</strong>.</li>
           </ol>
           <div className="actions">
             {openOriginal}
             <button className="primary" disabled={saving || dirty} onClick={() => run(approveInvoice, "Approved. The invoice has left the review queue.")}>
               Approve as correct
             </button>
+            <button className="danger" disabled={saving || dirty} onClick={() => run(rejectInvoice, "Rejected. The invoice has left the review queue and stays on record.")}>
+              Reject
+            </button>
             {dirty && <span className="muted">Save or discard your changes first.</span>}
           </div>
         </div>
       )}
-      {loaded.status === "approved" && (
+      {(loaded.status === "approved" || loaded.status === "rejected") && (
         <div className="card">
-          <p>A reviewer checked this invoice and approved it as it is. The issues stay listed for the record.</p>
+          <p>{loaded.status === "approved"
+            ? "A reviewer checked this invoice and approved it as it is. The issues stay listed for the record."
+            : "A reviewer rejected this invoice, so it should not be used. It stays on record, and other invoices are no longer compared with it."}</p>
           <div className="actions">
             {openOriginal}
             <button disabled={saving || dirty} onClick={() => run(reopenInvoice, "Back in the review queue.")}>Reopen review</button>
