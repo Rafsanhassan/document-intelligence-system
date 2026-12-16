@@ -24,7 +24,8 @@ export default function UploadPage() {
 
   const addFiles = useCallback((list: FileList | null) => {
     if (!list) return;
-    setQueued((prev) => [...prev, ...Array.from(list)]);
+    const files = Array.from(list); // copy now: the list is emptied when the input is reset, before React applies the update
+    setQueued((prev) => [...prev, ...files]);
   }, []);
 
   const submit = async () => {
