@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Iterator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -41,7 +41,10 @@ def init_engine(url: str | None = None):
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
     from . import models  # noqa: F401  (registers tables)
 
-    Base.metadata.create_all(_engine)
+    with _engine.begin() as conn:
+        if _engine.dialect.name == "postgresql":  # API and worker processes start together: one creates the tables
+            conn.execute(text("SELECT pg_advisory_xact_lock(727401)"))
+        Base.metadata.create_all(conn)
     return _engine
 
 
