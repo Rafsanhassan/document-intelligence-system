@@ -36,7 +36,9 @@ Then open `heldout_382.pdf`, a layout the rules were not written for. The rules 
 
 ## 4. Inspect and correct (1 min)
 
-Open the `invoice_004.pdf` invoice: confidence badge per field, the highlighted total, and the issue message with the arithmetic. Change the total to the correct value and save. The invoice is re-validated (status becomes **Validated**) and the change appears in the correction history.
+Open the `invoice_004.pdf` invoice: confidence badge per field, the highlighted total, and the issue message with the arithmetic. Change the total to the correct value and save. The invoice is re-validated (status becomes **Validated**) and the change appears in the review history.
+
+Then open `resubmitted_copy.png`, which is flagged as a duplicate although its values are right. Press **Open original file** to compare, then **Approve as correct**: it leaves the review queue and the approval is recorded.
 
 ## 5. Spreadsheet cross-verification (30 s)
 

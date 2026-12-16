@@ -55,7 +55,7 @@ erDiagram
         json line_items "description, quantity, unit_price, amount, confidence"
         json confidence "per field, 0..1"
         string extraction_method "rules | hybrid | spreadsheet"
-        string status "validated | needs_review"
+        string status "validated | needs_review | approved"
         bool corrected
         datetime created_at
         datetime updated_at
