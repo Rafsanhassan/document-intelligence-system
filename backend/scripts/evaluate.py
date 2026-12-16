@@ -25,7 +25,19 @@ sys.path.insert(0, str(ROOT))
 HELDOUT_NOTE = """
 ### Seen layouts vs a held-out layout
 
-The rule extractor was written against the three generated layouts, so their near-100% scores show that the pipeline (OCR, segmentation, parsing, validation) works end to end, not that the rules generalise. The `heldout_layout_*` rows use a fourth layout that was added after the rules were written and was not used to tune them (labels such as "Reference", "Issued", "Seller"/"Buyer", "Amount excl. VAT", "To pay"). On it the rule extractor scores 62.5%: it finds the parties, date and currency, and leaves invoice number, subtotal and total empty (null) rather than guessing, so every one of those invoices goes to the review queue with `MISSING_FIELD` errors. Unseen layouts like this are what the Gemini path is for; run `python scripts/evaluate.py --extractor llm` with a `GEMINI_API_KEY` set to measure it.
+The rule extractor was written against the three generated layouts, so their near-100% scores show that the pipeline (OCR, segmentation, parsing, validation) works end to end, not that the rules generalise. The `heldout_layout_*` rows use a fourth layout that was added after the rules were written and was not used to tune them (labels such as "Reference", "Issued", "Seller"/"Buyer", "Amount excl. VAT", "To pay"). On it the rule extractor scores 62.5%: it finds the parties, date and currency, and leaves invoice number, subtotal and total empty (null) rather than guessing, so every one of those invoices goes to the review queue with `MISSING_FIELD` errors. Unseen layouts like this are what the Gemini path is for; the run with Gemini is in [EVALUATION_GEMINI.md](EVALUATION_GEMINI.md).
+"""
+
+LLM_NOTE = """
+### How to read these numbers
+
+Processing times include waiting for the Gemini requests-per-minute quota, so they do not measure speed. The two bulk PDFs (320 invoices) are left out to stay within the free-tier quota.
+
+**Held-out layout.** Gemini read the unfamiliar layout correctly in the first run on this dataset (2026-12-16), before any change was made in response to its output. The rule extractor alone scores 62.5% on it.
+
+**Improvements made after the first run.** That run scored 98.93% on header fields (91.46% of invoices fully correct) and 87.13% / 86.84% on line-item precision / recall. Its errors led to two changes: the day/month order of an ambiguous date now comes from the document or the `DATE_ORDER` setting instead of the model, and of the two line-item lists the one that adds up to the printed subtotal is kept. Because the same dataset was used to find and to confirm these changes, the gain on the familiar layouts is an optimistic estimate.
+
+**Ambiguous dates.** This dataset prints numeric dates month first, which matches the default `DATE_ORDER=MDY`. For day-first documents set `DATE_ORDER=DMY`.
 """
 
 FIELDS = ["invoice_number", "invoice_date", "supplier_name", "customer_name", "subtotal", "tax", "total", "currency"]
@@ -75,6 +87,9 @@ def main():
     ap.add_argument("--data", default=str(ROOT.parent / "data" / "eval"))
     ap.add_argument("--extractor", default="rules")
     ap.add_argument("--out", default=str(ROOT.parent / "docs"))
+    ap.add_argument("--skip-bulk", action="store_true", help="leave out the bulk PDFs (320 LLM calls)")
+    ap.add_argument("--name", default="", help="suffix for the output files, e.g. GEMINI -> EVALUATION_GEMINI.md")
+    ap.add_argument("--rpm", default="14", help="Gemini requests per minute")
     args = ap.parse_args()
 
     tmp = Path(tempfile.mkdtemp(prefix="docintel_eval_"))
@@ -84,6 +99,7 @@ def main():
         "EMBEDDED_WORKER": "false",
         "EXTRACTOR": args.extractor,
         "API_KEY": "",
+        "GEMINI_RPM": args.rpm,
     })
     from fastapi.testclient import TestClient
 
@@ -93,6 +109,8 @@ def main():
 
     data = Path(args.data)
     labels = json.loads((data / "labels.json").read_text(encoding="utf-8"))["files"]
+    if args.skip_bulk:
+        labels = [f for f in labels if not f["category"].startswith("bulk")]
     settings = get_settings()
     settings.api_key = ""  # evaluation talks to the API directly
     print(f"extractor={args.extractor} use_llm={settings.use_llm} files={len(labels)}")
@@ -138,8 +156,9 @@ def main():
     report = score(per_file, labels, settings, args.extractor, search_checks)
     out = Path(args.out)
     out.mkdir(exist_ok=True)
-    (out / "eval_results.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
-    (out / "EVALUATION.md").write_text(render_md(report), encoding="utf-8")
+    suffix = f"_{args.name}" if args.name else ""
+    (out / f"eval_results{suffix.lower()}.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+    (out / f"EVALUATION{suffix}.md").write_text(render_md(report), encoding="utf-8")
     print(json.dumps(report["summary"], indent=1))
 
 
@@ -268,6 +287,17 @@ def score(per_file, labels, settings, extractor, search_checks) -> dict:
         "processing_ms_p50": round(statistics.median(all_times)) if all_times else None,
         "processing_ms_p95": round(sorted(all_times)[int(0.95 * (len(all_times) - 1))]) if all_times else None,
     }
+    if settings.use_llm:
+        from app.extraction.llm import CALL_MS
+
+        methods = defaultdict(int)
+        for f in per_file:
+            for p in f["pred"]:
+                methods[p["extraction_method"]] += 1
+        summary["llm_model"] = settings.gemini_model
+        summary["invoices_by_method"] = ", ".join(f"{n} {m}" for m, n in sorted(methods.items()))
+        summary["llm_calls_succeeded"] = len(CALL_MS)
+        summary["llm_call_ms_median"] = round(statistics.median(CALL_MS)) if CALL_MS else None
     if bulk and bulk.get("processing_ms"):
         summary["bulk_digital_pdf_pages_per_s"] = round(bulk["pages"] / (bulk["processing_ms"] / 1000), 1)
         summary["bulk_digital_pdf"] = f"{bulk['pages']} pages in {bulk['processing_ms'] / 1000:.1f} s"
@@ -278,6 +308,7 @@ def score(per_file, labels, settings, extractor, search_checks) -> dict:
         "environment": {"python": platform.python_version(), "platform": platform.platform(), "cpu_count": os.cpu_count(),
                         "processor": platform.processor(), "extractor_setting": extractor},
         "summary": summary,
+        "includes_bulk": bulk is not None,
         "field_accuracy_pct": {f: pct(field_ok[f], field_n[f]) for f in FIELDS},
         "accuracy_by_category_pct": {c: pct(cat_ok[c], cat_n[c]) for c in sorted(cat_n)},
         "processing_ms_by_category": {c: {"mean": round(statistics.mean(v)), "max": max(v), "files": len(v)} for c, v in sorted(per_cat_time.items())},
@@ -304,7 +335,7 @@ def render_md(r: dict) -> str:
         f"{s['files']} files and {s['invoices_labelled']} labelled invoices across digital PDFs (3 layouts), scanned PDFs, "
         "PNG/JPG/TIFF photos at light, medium and heavy degradation (blur, noise, rotation, JPEG artefacts), a 10-invoice PDF with "
         "multi-page invoices, XLSX (register + line-item sheets, and a form layout), XLS (one row per line item), a semicolon CSV with "
-        "decimal commas, a 300-page bulk PDF, a 20-page scanned bulk PDF, and 4 corrupted files. Labels are the values printed on each "
+        f"decimal commas, {'' if r['includes_bulk'] else 'and '}a held-out layout, {'a 300-page bulk PDF, a 20-page scanned bulk PDF, ' if r['includes_bulk'] else ''}plus 4 corrupted files. Labels are the values printed on each "
         "document; defects were injected on purpose (wrong totals, a missing date, a resubmitted duplicate, register entries that "
         "conflict with the PDF) to measure validation.",
         "",
@@ -316,6 +347,9 @@ def render_md(r: dict) -> str:
         "|---|---|",
     ]
     names = {
+        "llm_model": "Model",
+        "invoices_by_method": "Invoices by extraction method (hybrid = Gemini + rules; rules = Gemini unavailable)",
+        "llm_call_ms_median": "Gemini response time, median (ms)",
         "document_success_rate_pct": "Document success rate (valid files processed)",
         "document_failure_rate_pct": "Document failure rate (valid files)",
         "corrupted_files_rejected_cleanly": "Corrupted files failed cleanly with a reason",
@@ -344,7 +378,10 @@ def render_md(r: dict) -> str:
     for c, v in r["accuracy_by_category_pct"].items():
         t = r["processing_ms_by_category"].get(c, {}).get("mean", "")
         lines.append(f"| {c} | {v}% | {t} |")
-    lines += HELDOUT_NOTE.splitlines()
+    if "llm_model" in s:
+        lines += LLM_NOTE.splitlines()
+    else:
+        lines += HELDOUT_NOTE.splitlines()
     lines += ["", "## Search", "", "| Mode | Queries | Hit in top 5 | Mean latency (ms) |", "|---|---|---|---|"]
     for m, v in r["search"].items():
         lines.append(f"| {m} | {v['queries']} | {v['hit_at_5']}% | {v['avg_latency_ms']} |")
@@ -352,7 +389,7 @@ def render_md(r: dict) -> str:
               "\"<supplier> invoice for <customer>\" (a hit is the right invoice or the right supplier in the top 5).", ""]
     if r["failures"]:
         lines += ["## Failed valid files", ""] + [f"- `{f['file']}`: {f['error']}" for f in r["failures"]] + [""]
-    lines += ["## Sample extraction errors", "", "Up to 8 per field, to show where the extractor goes wrong.", ""]
+    lines += ["## Sample extraction errors", "", "Up to 8 per field, to show where the extractor goes wrong." if r["sample_errors"] else "No header-field errors in this run.", ""]
     for fld, errs in r["sample_errors"].items():
         if errs:
             lines.append(f"**{fld}**")
