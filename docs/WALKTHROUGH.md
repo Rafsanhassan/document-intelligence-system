@@ -5,19 +5,16 @@ A step-by-step demo of the working application, in the order used for the record
 ## 0. Start (30 s)
 
 ```bash
-# terminal 1
-cd backend && uvicorn app.main:app --port 8000
-# terminal 2
-cd frontend && npm run dev
+docker compose up -d
 ```
 
-Open http://localhost:5173. Show `http://localhost:8000/docs` briefly: the REST API with upload, status, results, search, corrections and reprocessing endpoints.
+Open http://localhost:8080. This runs PostgreSQL, the API, two worker containers and the web UI, with Gemini enabled through `GEMINI_API_KEY` in `.env`. Show `http://localhost:8000/docs` briefly: the REST API with upload, status, results, search, corrections and reprocessing endpoints.
 
 ## 1. Upload many formats at once (1 min)
 
 On **Upload**, drag in all of `data/samples/`: digital PDFs, a scanned PDF, a JPG, a heavily degraded TIFF, a PNG resubmission, the 10-invoice PDF, an XLSX register, an XLS, a CSV, an XLSX form, a corrupted PDF and a PDF in an unfamiliar layout.
 
-Point out: the upload progress bar, then each file's live processing status and page progress (work runs in background workers, so the UI never blocks).
+Point out: the upload progress bar, then each file's live processing status and page progress (work runs in background workers, so the UI never blocks). With the free Gemini tier the full set takes about two and a half minutes, so continue with the files that finish first.
 
 ## 2. Documents and processing history (1 min)
 
@@ -33,7 +30,9 @@ Open `photo_026_heavy.tiff`: the processing history (load, extract, validate, in
 On **Review queue**: the stats tiles and issues by type. Filter by issue type:
 - `TOTAL_MISMATCH` (`invoice_004.pdf`: subtotal + tax does not equal the printed total).
 - `DUPLICATE_INVOICE` (`resubmitted_copy.png` is a photo of `invoice_001.pdf`).
-- `MISSING_FIELD` (`heldout_382.pdf`, an unfamiliar layout where the rule extractor leaves fields empty instead of guessing).
+- `CROSS_SOURCE_MISMATCH` (a spreadsheet record that disagrees with the PDF).
+
+Then open `heldout_382.pdf`, a layout the rules were not written for. The rules alone leave its number, subtotal and total empty; with Gemini all fields are read and checked against the document text.
 
 ## 4. Inspect and correct (1 min)
 
@@ -61,4 +60,4 @@ cd backend && pytest -q                 # automated tests
 python scripts/evaluate.py              # labelled-dataset evaluation -> docs/EVALUATION.md
 ```
 
-Show `docs/EVALUATION.md`: measured field accuracy, processing time, success and failure rates.
+Show `docs/EVALUATION.md` and `docs/EVALUATION_GEMINI.md`: measured field accuracy, processing time, success and failure rates, and the held-out layout at 62.5% with rules against 100% with Gemini.
