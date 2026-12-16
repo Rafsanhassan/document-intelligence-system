@@ -90,7 +90,7 @@ class Invoice(Base):
     line_items: Mapped[list] = mapped_column(JSON, default=list)
     confidence: Mapped[dict] = mapped_column(JSON, default=dict)  # per-field 0..1
     extraction_method: Mapped[str] = mapped_column(String(20), default="rules")  # rules | llm | hybrid | spreadsheet
-    status: Mapped[str] = mapped_column(String(20), default="validated", index=True)  # validated | needs_review
+    status: Mapped[str] = mapped_column(String(20), default="validated", index=True)  # validated | needs_review | approved
     corrected: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

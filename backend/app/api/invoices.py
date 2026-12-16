@@ -12,6 +12,7 @@ from ..models import Correction, Document, Invoice, ValidationIssue
 from ..schemas import CorrectionOut, InvoiceListItem, InvoiceOut, InvoicePatch, Page, SearchHit, SearchResponse
 from ..search.index import hybrid_search, index_document, keyword_search, semantic_search
 from ..validation import validate_invoice
+from ..validation.rules import refresh_document_status
 
 router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 @router.get("", response_model=Page)
 def list_invoices(
     q: str | None = Query(None, max_length=200, description="keyword: number, supplier or customer contains"),
-    status: str | None = Query(None, description="validated | needs_review"),
+    status: str | None = Query(None, description="validated | needs_review | approved"),
     supplier: str | None = Query(None, max_length=200),
     customer: str | None = Query(None, max_length=200),
     currency: str | None = Query(None, max_length=3),
@@ -113,6 +114,8 @@ def correct_invoice(inv_id: str, patch: InvoicePatch, db: Session = Depends(get_
             inv.invoice_number_norm = norm_invoice_number(new)
     inv.confidence = conf
     inv.corrected = True
+    if inv.status == "approved":
+        inv.status = "needs_review"  # the approval was for the old values
     db.flush()
     validate_invoice(db, inv)
     doc = inv.document
@@ -122,6 +125,34 @@ def correct_invoice(inv_id: str, patch: InvoicePatch, db: Session = Depends(get_
     db.commit()
     db.refresh(inv)
     return inv
+
+
+def _set_review_status(db: Session, inv: Invoice, new: str) -> Invoice:
+    db.add(Correction(invoice_id=inv.id, field="status", old_value=inv.status, new_value=new))
+    inv.status = new
+    db.flush()
+    refresh_document_status(inv.document)
+    db.commit()
+    db.refresh(inv)
+    return inv
+
+
+@router.post("/{inv_id}/approve", response_model=InvoiceOut)
+def approve(inv_id: str, db: Session = Depends(get_db)):
+    """A reviewer checked the flagged invoice and accepts it as it is. The issues stay on record."""
+    inv = _get(db, inv_id)
+    if inv.status != "needs_review":
+        raise HTTPException(409, "Only an invoice that needs review can be approved")
+    return _set_review_status(db, inv, "approved")
+
+
+@router.post("/{inv_id}/reopen", response_model=InvoiceOut)
+def reopen(inv_id: str, db: Session = Depends(get_db)):
+    """Undo an approval and put the invoice back in the review queue."""
+    inv = _get(db, inv_id)
+    if inv.status != "approved":
+        raise HTTPException(409, "Only an approved invoice can be reopened")
+    return _set_review_status(db, inv, "needs_review")
 
 
 @router.post("/{inv_id}/revalidate", response_model=InvoiceOut)

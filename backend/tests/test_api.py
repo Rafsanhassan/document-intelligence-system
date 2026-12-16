@@ -188,3 +188,46 @@ def test_upload_limit_is_per_client_behind_the_proxy(monkeypatch, settings):
     limit(req("10.0.0.1"))
     with pytest.raises(HTTPException):
         limit(req("10.0.0.2"))
+
+
+def _duplicate_pair(client):
+    upload(client, ("a.pdf", pdf_bytes([INVOICE_LINES]), "application/pdf"))
+    doc_id = upload(client, ("b.pdf", pdf_bytes([INVOICE_LINES + ["Thank you"]]), "application/pdf"))["accepted"][0]["id"]
+    drain()
+    inv = client.get(f"/api/documents/{doc_id}").json()["invoices"][0]
+    assert inv["status"] == "needs_review" and "DUPLICATE_INVOICE" in {i["code"] for i in inv["issues"]}
+    return doc_id, inv["id"]
+
+
+def test_reviewer_can_approve_and_reopen(client):
+    doc_id, inv_id = _duplicate_pair(client)
+    approved = client.post(f"/api/invoices/{inv_id}/approve").json()
+    assert approved["status"] == "approved" and approved["issues"]  # the reasons stay on record
+    assert client.get(f"/api/documents/{doc_id}/status").json()["status"] == "completed"
+    assert client.get("/api/invoices", params={"status": "approved"}).json()["total"] == 1
+    hist = client.get(f"/api/invoices/{inv_id}/corrections").json()
+    assert (hist[0]["field"], hist[0]["old_value"], hist[0]["new_value"]) == ("status", "needs_review", "approved")
+    assert client.post(f"/api/invoices/{inv_id}/approve").status_code == 409
+
+    assert client.post(f"/api/invoices/{inv_id}/revalidate").json()["status"] == "approved"
+    assert client.post(f"/api/invoices/{inv_id}/reopen").json()["status"] == "needs_review"
+    assert client.get(f"/api/documents/{doc_id}/status").json()["status"] == "needs_review"
+    assert client.post(f"/api/invoices/{inv_id}/reopen").status_code == 409
+
+
+def test_approval_ends_when_something_new_is_found(client):
+    _, inv_id = _duplicate_pair(client)
+    client.post(f"/api/invoices/{inv_id}/approve")
+    upload(client, ("c.pdf", pdf_bytes([INVOICE_LINES + ["Copy"]]), "application/pdf"))  # one more duplicate
+    drain()
+    assert client.get(f"/api/invoices/{inv_id}").json()["status"] == "needs_review"
+
+    client.post(f"/api/invoices/{inv_id}/approve")
+    assert client.patch(f"/api/invoices/{inv_id}", json={"customer_name": "Someone Else"}).json()["status"] == "needs_review"
+
+
+def test_a_valid_invoice_cannot_be_approved(client):
+    doc_id = upload(client, ("a.pdf", pdf_bytes([INVOICE_LINES]), "application/pdf"))["accepted"][0]["id"]
+    drain()
+    inv_id = client.get(f"/api/documents/{doc_id}").json()["invoices"][0]["id"]
+    assert client.post(f"/api/invoices/{inv_id}/approve").status_code == 409

@@ -11,7 +11,8 @@ Rules (code, severity):
   DUPLICATE_INVOICE      warning the same invoice appears in another document of the same kind
   CROSS_SOURCE_MISMATCH  error  the same invoice number in another source carries different values
   CROSS_VERIFIED         info   the same invoice matches another source (e.g. PDF vs Excel register)
-Any error or warning puts the invoice into the manual review queue.
+Any error or warning puts the invoice into the manual review queue. A reviewer can approve an invoice as it is;
+the approval holds until validation finds a problem the reviewer has not seen.
 """
 from __future__ import annotations
 
@@ -152,11 +153,16 @@ def check_against_others(db: Session, inv: Invoice) -> list[Issue]:
 
 def validate_invoice(db: Session, inv: Invoice, *, cascade: bool = True) -> list[Issue]:
     issues = check_record(inv) + check_against_others(db, inv)
+    seen = {(i.code, i.field, i.message, i.related_invoice_id) for i in inv.issues}
+    nothing_new = all(i.severity == "info" or (i.code, i.field, i.message, i.related_invoice_id) in seen for i in issues)
     inv.issues.clear()
     for i in issues:
         inv.issues.append(ValidationIssue(code=i.code, severity=i.severity, field=i.field, message=i.message,
                                           related_invoice_id=i.related_invoice_id))
-    inv.status = "needs_review" if any(i.severity in ("error", "warning") for i in issues) else "validated"
+    if not any(i.severity in ("error", "warning") for i in issues):
+        inv.status = "validated"
+    elif not (inv.status == "approved" and nothing_new):
+        inv.status = "needs_review"
     if cascade and inv.invoice_number_norm:
         peers = db.scalars(select(Invoice).where(Invoice.invoice_number_norm == inv.invoice_number_norm, Invoice.id != inv.id)).all()
         for p in peers:
