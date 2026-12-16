@@ -7,13 +7,14 @@ Upload invoices and financial documents (PDF, scanned PDF, JPG, PNG, TIFF, XLSX,
 - **Validation:** missing fields, invalid numbers and dates, line-item and total arithmetic, duplicates, and conflicts between sources. Anything doubtful goes to a manual review queue.
 - **API:** uploads, processing status and progress, results, keyword filters, semantic and hybrid search, manual corrections with an audit trail, and reprocessing of failed jobs. Long work runs in background workers.
 - **Frontend:** multi-file upload with live progress, document browser, processing history, invoice editor, review queue and search.
-- **Testing:** 84 automated tests plus an evaluation over a labelled dataset of 402 invoices, with measured accuracy and timings.
+- **Testing:** 91 automated tests plus an evaluation over a labelled dataset of 402 invoices, with measured accuracy and timings.
 
 | Document | Contents |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture diagram, processing flow, design decisions, security, scaling |
 | [docs/DATABASE.md](docs/DATABASE.md) | Database schema (ER diagram) and indexes |
-| [docs/EVALUATION.md](docs/EVALUATION.md) | Evaluation report with measured metrics |
+| [docs/EVALUATION.md](docs/EVALUATION.md) | Evaluation report, rule-based extractor |
+| [docs/EVALUATION_GEMINI.md](docs/EVALUATION_GEMINI.md) | Evaluation report, rules + Gemini |
 | [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) | Automated test results |
 | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) | Demo script for the application walkthrough |
 
@@ -64,10 +65,13 @@ Put your key in `.env`:
 
 ```
 GEMINI_API_KEY=your-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_RPM=15
 ```
 
 With a key set, `EXTRACTOR=auto` runs the rule extractor and Gemini on every invoice and merges the results through the grounding check. Without a key, the rule extractor runs alone. If Gemini is unavailable (quota or network), that invoice falls back to rules and a warning is recorded.
+
+The free tier allows 15 requests per minute for this model. Requests are spaced to stay under `GEMINI_RPM`, which applies to each process, so with two worker containers set it to 7. Text extracted from each PDF or image invoice is sent to the Gemini API; spreadsheets are mapped locally. Set `EXTRACTOR=rules` to keep everything on the machine.
 
 ## Run with Docker (PostgreSQL, separate workers)
 
@@ -77,7 +81,8 @@ docker compose up --build
 ```
 
 - Web UI: http://localhost:8080
-- API: http://localhost:8000
+- API: http://localhost:8000 (bound to localhost; `/docs` has the interactive documentation)
+- Database: `localhost:5433`, database and user `docintel`, password from `POSTGRES_PASSWORD` (for pgAdmin or psql)
 
 Services: `db` (PostgreSQL 16), `api` (FastAPI), `worker` (2 replicas × 2 threads; scale with `docker compose up --scale worker=6`) and `web` (nginx serving the built UI and proxying `/api`). The OCR and embedding models are baked into the image at build time.
 
@@ -88,7 +93,10 @@ All settings are environment variables (see [.env.example](.env.example)).
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Enables Gemini extraction |
+| `GEMINI_MODEL` / `GEMINI_RPM` | `gemini-3.5-flash-lite` / 15 | Model, and requests per minute per process (0 = unlimited) |
 | `EXTRACTOR` | `auto` | `auto`, `rules` or `llm` |
+| `DATE_ORDER` | `MDY` | How to read a date such as 03/06/2026 when nothing else in the document settles it: `MDY` or `DMY` |
+| `TRUST_PROXY_HEADERS` | false (true in Docker) | Read the client address from `X-Real-IP` for the upload rate limit; enable only behind your own proxy |
 | `DATABASE_URL` | SQLite in `data/` | e.g. `postgresql+psycopg://user:pass@host/db` |
 | `API_KEY` | empty | When set, all `/api` routes except health need the `X-API-Key` header (set `VITE_API_KEY` for the UI) |
 | `MAX_UPLOAD_MB` | 200 | Per-file upload limit |
@@ -158,36 +166,34 @@ Any error or warning sends the invoice to the review queue. Amounts are compared
 
 ```bash
 cd backend
-pytest -q                                   # 84 tests
+pytest -q                                   # 91 tests
 python scripts/generate_dataset.py          # labelled dataset -> data/eval (deterministic, seed 42)
 python scripts/evaluate.py                  # -> docs/EVALUATION.md + docs/eval_results.json
-python scripts/evaluate.py --extractor llm  # same run with Gemini (needs GEMINI_API_KEY)
+python scripts/evaluate.py --extractor llm --skip-bulk --name GEMINI  # with Gemini -> docs/EVALUATION_GEMINI.md
 ```
 
 The tests cover document processing, OCR (including degraded images, multi-frame TIFF and encrypted PDFs), spreadsheet parsing, extraction (rules, segmentation, spreadsheet mapping, Gemini calls against a mocked HTTP transport, grounding), every validation rule, the API end to end, the job queue (exclusive claiming under concurrency, heartbeats, retries, stale-lock recovery) and failure scenarios.
 
 ### Measured results
 
-From [docs/EVALUATION.md](docs/EVALUATION.md): rule-based extractor, one worker thread, 12-core Windows laptop, 59 files and 402 labelled invoices.
+One worker thread on a 12-core Windows laptop. Full reports: [rules only](docs/EVALUATION.md) and [rules + Gemini](docs/EVALUATION_GEMINI.md). The Gemini run leaves out the two bulk PDFs (320 invoices) to stay within the free-tier quota.
 
-| Metric | Result |
-|---|---|
-| Document success rate (55 valid files) | 100% (failure rate 0%) |
-| Corrupted files failed cleanly with a reason | 4 / 4 |
-| Invoices found, including splitting multi-invoice PDFs | 100% |
-| Field accuracy, all 402 invoices | 98.88% (97.01% of invoices fully correct) |
-| Field accuracy on the 3 layouts the rules were written for | 100% (digital, scanned, photos at all quality levels, spreadsheets) |
-| Field accuracy on a held-out layout (not used for tuning) | 62.5%: unknown fields left null and sent to review, never guessed |
-| Absent values left null (no invented values) | 100% |
-| Line items precision / recall | 99.21% / 99.06% |
-| Injected defects caught by validation | 100% |
-| Clean invoices sent to review (false alarms) | 10.18% |
-| Processing time per file: median / p95 | 0.43 s / 2.18 s |
-| Digital PDF throughput | 300 pages in 7.1 s (42.5 pages/s) |
-| Scanned page OCR | 2.0 s per page |
-| Search hit in top 5 (keyword / semantic / hybrid) | 100% / 100% / 100% |
+| Metric | Rules only | Rules + Gemini |
+|---|---|---|
+| Files / labelled invoices | 59 / 402 | 57 / 82 |
+| Document success rate (valid files) | 100% | 100% |
+| Corrupted files failed cleanly with a reason | 4 / 4 | 4 / 4 |
+| Field accuracy, all invoices | 98.88% | 100% |
+| **Field accuracy on a held-out layout** (not used for tuning) | **62.5%** | **100%** |
+| Absent values left null (no invented values) | 100% | 100% |
+| Line items precision / recall | 99.21% / 99.06% | 99.0% / 98.03% |
+| Injected defects caught by validation | 100% | 100% |
+| Clean invoices sent to review (false alarms) | 10.18% | 12.33% |
+| Processing time per file, median / p95 | 0.49 s / 2.81 s | 4.29 s / 6.67 s (includes quota waits) |
 
-The dataset is synthetic (generated with a fixed seed so anyone can reproduce it), so these figures describe these layouts and degradation levels; real supplier documents vary more. The held-out row is the honest generalisation figure for the rule extractor on its own. The Gemini path exists for unfamiliar layouts; measure it with `python scripts/evaluate.py --extractor llm` once `GEMINI_API_KEY` is set.
+Throughput without Gemini: a 300-page digital PDF in 8.1 s (37.1 pages/s), scanned pages at 2.06 s each. Search finds a relevant invoice in the top 5 for every test query in all three modes.
+
+How far to trust these figures: the dataset is synthetic (fixed seed, reproducible), so real supplier documents will vary more. The first Gemini run scored 98.93% on fields and 87% on line items; its errors led to two fixes that were then confirmed on the same dataset, so the Gemini figures on the familiar layouts are optimistic. The held-out layout was already at 100% in that first run.
 
 ## Project structure
 
