@@ -122,8 +122,9 @@ All settings are environment variables (see [.env.example](.env.example)).
 | GET | `/api/invoices/{id}` | Structured invoice JSON with issues |
 | PATCH | `/api/invoices/{id}` | Manual correction of any field or the line items; audited, then re-validated |
 | POST | `/api/invoices/{id}/approve` | Accept a flagged invoice as it is |
-| POST | `/api/invoices/{id}/reopen` | Undo an approval |
-| GET | `/api/invoices/{id}/corrections` | Review history: corrections, approvals and reopenings |
+| POST | `/api/invoices/{id}/reject` | Mark a flagged invoice as not to be used |
+| POST | `/api/invoices/{id}/reopen` | Undo an approval or rejection |
+| GET | `/api/invoices/{id}/corrections` | Review history: corrections, approvals, rejections and reopenings |
 | POST | `/api/invoices/{id}/revalidate` | Run validation again |
 | GET | `/api/search` | `q`, `mode` = `keyword`, `semantic` or `hybrid` |
 | GET | `/api/stats` | Counts by status and issue type, queue depth, average processing time |
@@ -164,7 +165,7 @@ Example: extracted invoice JSON
 
 Any error or warning sends the invoice to the review queue. Amounts are compared with a 0.02 tolerance for rounding, slightly more where a printed unit price or several lines are themselves rounded.
 
-A reviewer compares a flagged invoice with the original file and either corrects the values, which runs the checks again, or approves it as it is. An approval is recorded in the review history, can be undone, and ends by itself if a later check finds something new.
+A reviewer compares a flagged invoice with the original file and corrects the values, which runs the checks again, approves it as it is, or rejects it (for example the extra copy of a duplicate, which also clears the warning on the original). Every decision is recorded in the review history and can be undone. An approval ends by itself if a later check finds something new.
 
 ## Tests and evaluation
 
