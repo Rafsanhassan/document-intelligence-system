@@ -11,7 +11,7 @@ import re
 
 from ..config import get_settings
 from .llm import LLMError, gemini_extract
-from .normalize import all_dates, norm_text, normalize_currency, parse_amount, parse_date
+from .normalize import all_dates, infer_dayfirst, is_day_month_swap, norm_text, normalize_currency, parse_amount, parse_date
 from .rules import FIELDS, Extraction, rule_extract
 
 log = logging.getLogger(__name__)
@@ -93,7 +93,13 @@ def merge(rules: Extraction, llm: dict, text: str) -> Extraction:
             lc = min(max(float(conf_in.get(f, 0.8) or 0.0), 0.0), 1.0)
         except (TypeError, ValueError):
             lc = 0.6
-        if lv is not None and grounded(f, lv, text, cache):
+        if f == "invoice_date" and is_day_month_swap(lv, rv):
+            # same printed date read two ways: follow the document's own order (or DATE_ORDER), never the model's guess
+            known = infer_dayfirst(text) is not None
+            out.set(f, rv, rc if known else 0.5)
+            if not known:
+                out.notes.append(f"invoice_date: day/month order is ambiguous ({rv} or {lv})")
+        elif lv is not None and grounded(f, lv, text, cache):
             agree = rv is not None and (abs(lv - rv) < 0.005 if f in NUMERIC else norm_text(str(lv)) == norm_text(str(rv)))
             out.set(f, lv, min(0.99, max(lc, rc) + 0.05) if agree else min(lc, 0.9))
         elif lv is not None:
@@ -115,8 +121,21 @@ def merge(rules: Extraction, llm: dict, text: str) -> Extraction:
         qty, unit = parse_amount(it.get("quantity")), parse_amount(it.get("unit_price"))
         ok = qty is not None and unit is not None and amt is not None and abs(qty * unit - amt) <= max(0.02, abs(amt) * 0.005)
         items.append({"description": desc, "quantity": qty, "unit_price": unit, "amount": amt, "confidence": 0.9 if ok else 0.7})
-    out.line_items = items if items else rules.line_items
+    out.line_items = _best_items(items, rules.line_items, out.fields)
     return out
+
+
+def _best_items(llm_items: list[dict], rule_items: list[dict], fields: dict) -> list[dict]:
+    """Prefer the item list that adds up to the printed subtotal (or total); the model's list wins ties."""
+    target = fields.get("subtotal") if fields.get("subtotal") is not None else fields.get("total")
+
+    def score(items: list[dict]) -> tuple:
+        amounts = [i.get("amount") for i in items]
+        complete = bool(items) and all(a is not None for a in amounts)
+        adds_up = complete and target is not None and abs(sum(amounts) - target) <= max(0.02, abs(target) * 0.001)
+        return adds_up, complete, sum(a is not None for a in amounts)
+
+    return rule_items if score(rule_items) > score(llm_items) else llm_items
 
 
 def extract_invoice(text: str) -> Extraction:

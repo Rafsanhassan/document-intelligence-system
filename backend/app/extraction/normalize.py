@@ -6,6 +6,8 @@ from datetime import date, datetime
 
 from dateutil import parser as dateparser
 
+from ..config import get_settings
+
 CURRENCY_CODES = ["USD", "EUR", "GBP", "JPY", "INR", "BDT", "CAD", "AUD", "CHF", "CNY", "SGD", "AED", "SAR", "NZD",
                   "HKD", "SEK", "NOK", "DKK", "ZAR", "MYR", "PKR", "LKR", "NPR", "THB", "IDR", "PHP", "KRW", "BRL", "MXN"]
 SYMBOLS = {"US$": "USD", "C$": "CAD", "CA$": "CAD", "A$": "AUD", "AU$": "AUD", "S$": "SGD", "NZ$": "NZD",
@@ -65,7 +67,7 @@ def find_amounts(text: str) -> list[str]:
 
 
 def parse_date(raw: object, dayfirst: bool | None = None) -> str | None:
-    """Return ISO yyyy-mm-dd or None. Ambiguous d/m order defaults to month-first unless the day is > 12."""
+    """Return ISO yyyy-mm-dd or None. Ambiguous d/m order defaults to the DATE_ORDER setting unless one part is > 12."""
     if raw is None:
         return None
     if isinstance(raw, datetime):
@@ -78,7 +80,7 @@ def parse_date(raw: object, dayfirst: bool | None = None) -> str | None:
     s = re.sub(r"(\d)(st|nd|rd|th)\b", r"\1", s)
     if dayfirst is None:
         m = re.match(r"^(\d{1,2})[/.\-](\d{1,2})[/.\-]\d{2,4}$", s)
-        dayfirst = bool(m and int(m.group(1)) > 12)
+        dayfirst = bool(m and (int(m.group(1)) > 12 or (int(m.group(2)) <= 12 and get_settings().date_order.upper() == "DMY")))
     try:
         d = dateparser.parse(s, dayfirst=dayfirst, yearfirst=bool(re.match(r"^\d{4}", s)), fuzzy=False)
     except (ValueError, OverflowError, TypeError):
@@ -86,6 +88,24 @@ def parse_date(raw: object, dayfirst: bool | None = None) -> str | None:
     if not (1980 <= d.year <= 2100):
         return None
     return d.date().isoformat()
+
+
+def infer_dayfirst(text: str) -> bool | None:
+    """Day/month order used by a document, taken from any numeric date where one part is above 12. None = unknown."""
+    votes = set()
+    for a, b in re.findall(r"(?<![\d/.\-])(\d{1,2})[/.\-](\d{1,2})[/.\-](?:19|20)\d{2}(?!\d)", text):
+        if 12 < int(a) <= 31 and int(b) <= 12:
+            votes.add(True)
+        elif 12 < int(b) <= 31 and int(a) <= 12:
+            votes.add(False)
+    return votes.pop() if len(votes) == 1 else None
+
+
+def is_day_month_swap(a: str | None, b: str | None) -> bool:
+    if not a or not b or a == b:
+        return False
+    (y1, m1, d1), (y2, m2, d2) = a.split("-"), b.split("-")
+    return y1 == y2 and m1 == d2 and d1 == m2
 
 
 def date_is_ambiguous(raw: str) -> bool:

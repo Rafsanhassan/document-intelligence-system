@@ -22,6 +22,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_RPM: ${GEMINI_RPM:-15}      # per worker process: divide the quota by the number of replicas
       EXTRACTOR: ${EXTRACTOR:-auto}
+      DATE_ORDER: ${DATE_ORDER:-MDY}
       TRUST_PROXY_HEADERS: "true"       # nginx sets X-Real-IP; port 8000 is bound to localhost only
       API_KEY: ${API_KEY:-}
       CORS_ORIGINS: http://localhost:8080

@@ -14,6 +14,7 @@ from .normalize import (
     date_is_ambiguous,
     detect_currency,
     find_amounts,
+    infer_dayfirst,
     parse_amount,
     parse_date,
 )
@@ -174,6 +175,12 @@ def guess_supplier_from_header(lines: list[str]) -> tuple[str | None, float]:
 
 
 def extract_date(lines: list[str]) -> tuple[str | None, float]:
+    order = infer_dayfirst("\n".join(lines))  # e.g. a due date of 04/17/2026 settles how 03/06/2026 is read
+
+    def read(raw: str) -> tuple[str | None, bool]:
+        ambiguous = date_is_ambiguous(raw)
+        return parse_date(raw, dayfirst=order if ambiguous else None), ambiguous and order is None
+
     for i, line in enumerate(lines):
         if re.search(r"\bdue\b", line, re.I) and not re.search(r"invoice\s*date", line, re.I):
             # only use a due-date line when it also carries an explicit invoice-date label
@@ -190,14 +197,14 @@ def extract_date(lines: list[str]) -> tuple[str | None, float]:
             cand = below[col] if col < len(below) else lines[i + 1]
             dm = DATE_RE.search(cand)
         if dm:
-            iso = parse_date(dm.group(0))
+            iso, unsure = read(dm.group(0))
             if iso:
-                return iso, 0.65 if date_is_ambiguous(dm.group(0)) else 0.92
+                return iso, 0.65 if unsure else 0.92
     for line in lines:
         if re.search(r"\bdue\b", line, re.I):
             continue
         dm = DATE_RE.search(line)
-        if dm and (iso := parse_date(dm.group(0))):
+        if dm and (iso := read(dm.group(0))[0]):
             return iso, 0.5
     return None, 0.0
 

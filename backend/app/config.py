@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     gemini_rpm: int = 15  # requests per minute per process; 15 is the free-tier limit, 0 = unlimited
     llm_timeout_s: float = 60.0
     llm_max_chars: int = 24000
+    date_order: str = "MDY"  # how to read 03/06/2026 when nothing else in the document settles it: MDY or DMY
     low_confidence_threshold: float = 0.6
 
     # Validation

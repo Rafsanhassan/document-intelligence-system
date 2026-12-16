@@ -135,7 +135,7 @@ def test_merge_keeps_grounded_llm_values_and_drops_hallucinations():
     assert out.fields["total"] == 770.0  # hallucinated 7700 dropped, rule value kept
     assert out.fields["customer_name"] == "Orion Manufacturing Inc"
     assert any("not found in the document" in n for n in out.notes)
-    assert [i["description"] for i in out.line_items] == ["Network switch"]
+    assert [i["description"] for i in out.line_items] == ["Network switch", "Consulting hours"]  # no ghost item
     assert out.confidence["invoice_number"] >= 0.9
 
 
@@ -218,3 +218,31 @@ def test_requests_are_spaced_to_the_quota(monkeypatch):
     for _ in range(3):
         llm_mod._wait_for_slot(15)
     assert [round(x) for x in slept] == [4, 8]
+
+
+def test_day_month_order_is_taken_from_the_document(settings, monkeypatch):
+    us = "Invoice No: A-12\nInvoice Date: 03/06/2026\nDue Date: 04/17/2026\nTotal 5.00"
+    eu = "Invoice No: A-12\nInvoice Date: 03/06/2026\nDue Date: 17/07/2026\nTotal 5.00"
+    unknown = "Invoice No: A-12\nInvoice Date: 03/06/2026\nTotal 5.00"
+    assert rule_extract(us).fields["invoice_date"] == "2026-03-06"
+    assert rule_extract(eu).fields["invoice_date"] == "2026-06-03"
+    assert rule_extract(unknown).fields["invoice_date"] == "2026-03-06"
+    monkeypatch.setattr(settings, "date_order", "DMY")
+    assert rule_extract(unknown).fields["invoice_date"] == "2026-06-03"
+    assert parse_date("03/17/2026") == "2026-03-17"
+
+
+def test_ambiguous_date_disagreement_goes_to_review():
+    text = "Invoice No: A-12\nInvoice Date: 03/06/2026\nTotal 5.00"
+    out = merge(rule_extract(text), {"invoice_number": "A-12", "invoice_date": "2026-06-03", "total": 5, "line_items": [],
+                                     "confidence": {"invoice_date": 1}}, text)
+    assert out.fields["invoice_date"] == "2026-03-06"
+    assert out.confidence["invoice_date"] < 0.6
+    assert any("ambiguous" in n for n in out.notes)
+
+
+def test_incomplete_llm_items_do_not_replace_items_that_add_up():
+    llm = {"subtotal": 700, "total": 770, "confidence": {},
+           "line_items": [{"description": "Network switch", "quantity": 2, "unit_price": 150},
+                          {"description": "Consulting hours", "quantity": 5, "unit_price": 80, "amount": 400}]}
+    assert [i["amount"] for i in merge(rule_extract(TEXT), llm, TEXT).line_items] == [300.0, 400.0]
