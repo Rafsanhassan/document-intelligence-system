@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import threading
 import time
+from collections import deque
 
 import httpx
 
@@ -47,6 +50,7 @@ RESPONSE_SCHEMA = {
             "items": {
                 "type": "OBJECT",
                 "properties": {"description": _STR, "quantity": _NUM, "unit_price": _NUM, "amount": _NUM},
+                "required": ["description", "quantity", "unit_price", "amount"],
             },
         },
         "confidence": {"type": "OBJECT", "properties": {f: {"type": "NUMBER"} for f in FIELD_NAMES}},
@@ -57,6 +61,33 @@ RESPONSE_SCHEMA = {
 
 class LLMError(Exception):
     pass
+
+
+class LLMPermanentError(LLMError):
+    """Retrying will not help (bad request, invalid key, unknown model, daily quota used up)."""
+
+
+CALL_MS: deque = deque(maxlen=10_000)  # duration of successful calls, read by the evaluator
+_slot_lock = threading.Lock()
+_next_slot = 0.0
+
+
+def _wait_for_slot(rpm: int) -> None:
+    """Space requests evenly so parallel workers in this process stay under the per-minute quota."""
+    global _next_slot
+    if rpm <= 0:
+        return
+    with _slot_lock:
+        start = max(time.monotonic(), _next_slot)
+        _next_slot = start + 60.0 / rpm
+    delay = start - time.monotonic()
+    if delay > 0:
+        time.sleep(delay)
+
+
+def _retry_after(body: str) -> float | None:
+    m = re.search(r"retry in ([\d.]+)s", body)
+    return min(float(m.group(1)) + 0.5, 60.0) if m else None
 
 
 def gemini_extract(text: str, client: httpx.Client | None = None) -> dict:
@@ -78,22 +109,32 @@ def gemini_extract(text: str, client: httpx.Client | None = None) -> dict:
     try:
         last_err: Exception | None = None
         for attempt in range(4):
+            wait = min(2 ** attempt, 8)
+            _wait_for_slot(s.gemini_rpm)
+            t0 = time.perf_counter()
             try:
                 r = client.post(API_URL.format(model=s.gemini_model), headers=headers, json=body)
+                if r.status_code == 429:
+                    if "PerDay" in r.text:
+                        raise LLMPermanentError("Gemini daily quota used up")
+                    wait = _retry_after(r.text) or wait
                 if r.status_code in (429, 500, 502, 503, 504):
                     raise LLMError(f"Gemini HTTP {r.status_code}")
                 if r.status_code >= 400:
-                    raise LLMError(f"Gemini HTTP {r.status_code}: {r.text[:300]}")  # not retried
+                    raise LLMPermanentError(f"Gemini HTTP {r.status_code}: {r.text[:300]}")
                 data = r.json()
                 parts = data["candidates"][0]["content"]["parts"]
-                return json.loads("".join(p.get("text", "") for p in parts))
+                result = json.loads("".join(p.get("text", "") for p in parts))
+                CALL_MS.append((time.perf_counter() - t0) * 1000)
+                return result
+            except LLMPermanentError:
+                raise
             except LLMError as exc:
-                if "HTTP 4" in str(exc) and "429" not in str(exc):
-                    raise
                 last_err = exc
             except (httpx.HTTPError, KeyError, IndexError, json.JSONDecodeError) as exc:
                 last_err = exc
-            time.sleep(min(2 ** attempt, 8))
+            if attempt < 3:
+                time.sleep(wait)
         raise LLMError(f"Gemini request failed after retries: {last_err}")
     finally:
         if own:

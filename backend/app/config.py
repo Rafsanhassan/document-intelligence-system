@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     # Extraction
     extractor: str = "auto"  # auto | rules | llm
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_rpm: int = 15  # requests per minute per process; 15 is the free-tier limit, 0 = unlimited
     llm_timeout_s: float = 60.0
     llm_max_chars: int = 24000
     low_confidence_threshold: float = 0.6

@@ -192,3 +192,29 @@ def test_llm_failure_falls_back_to_rules(monkeypatch, settings):
     assert ex.method == "rules"
     assert ex.fields["total"] == 770.0
     assert any("LLM unavailable" in n for n in ex.notes)
+
+
+def test_daily_quota_is_not_retried(monkeypatch, settings):
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    client = _mock_client([(429, {"error": {"details": [{"quotaId": "GenerateRequestsPerDayPerProject"}]}})])
+    with pytest.raises(llm_mod.LLMPermanentError):
+        llm_mod.gemini_extract(TEXT, client)
+
+
+def test_rate_limit_waits_as_long_as_the_server_asks(monkeypatch, settings):
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(settings, "gemini_rpm", 0)
+    slept = []
+    monkeypatch.setattr(llm_mod.time, "sleep", slept.append)
+    client = _mock_client([(429, {"error": {"message": "Please retry in 11.25s."}}), (200, _gemini_payload({"total": 5}))])
+    assert llm_mod.gemini_extract(TEXT, client) == {"total": 5}
+    assert slept == [11.75]
+
+
+def test_requests_are_spaced_to_the_quota(monkeypatch):
+    slept = []
+    monkeypatch.setattr(llm_mod, "_next_slot", 0.0)
+    monkeypatch.setattr(llm_mod.time, "sleep", slept.append)
+    for _ in range(3):
+        llm_mod._wait_for_slot(15)
+    assert [round(x) for x in slept] == [4, 8]
