@@ -54,6 +54,17 @@ def test_rounding_tolerance():
     assert codes(inv(total=110.01)) == set()
 
 
+def test_small_errors_on_large_amounts_are_caught():
+    item = {"description": "Switch", "quantity": 13, "unit_price": 392.87, "amount": 5108.31}  # 1.00 too much
+    assert "LINE_ITEM_MATH" in codes(inv(subtotal=5108.31, tax=0.0, total=5108.31, line_items=[item]))
+    assert "TOTAL_MISMATCH" in codes(inv(subtotal=50000.0, tax=5000.0, total=55010.0, line_items=[]))
+
+
+def test_rounded_unit_prices_are_accepted():
+    item = {"description": "Screws", "quantity": 1000, "unit_price": 0.33, "amount": 333.33}  # really 0.33333 each
+    assert codes(inv(subtotal=333.33, tax=0.0, total=333.33, line_items=[item])) == set()
+
+
 def _store(db, file_type, sha, **kw):
     d = Document(filename=f"f.{file_type}", stored_path="x", file_type=file_type, sha256=sha)
     db.add(d)

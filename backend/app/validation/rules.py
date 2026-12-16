@@ -41,7 +41,7 @@ class Issue:
 
 
 def _close(a: float, b: float, tol: float) -> bool:
-    return abs(a - b) <= max(tol, abs(b) * 0.001)
+    return abs(a - b) <= tol + 1e-6
 
 
 def check_record(inv: Invoice, low_conf: float | None = None, tol: float | None = None) -> list[Issue]:
@@ -77,7 +77,7 @@ def check_record(inv: Invoice, low_conf: float | None = None, tol: float | None 
     items = inv.line_items or []
     for idx, it in enumerate(items, start=1):
         q, u, a = it.get("quantity"), it.get("unit_price"), it.get("amount")
-        if q is not None and u is not None and a is not None and not _close(q * u, a, tol):
+        if q is not None and u is not None and a is not None and not _close(q * u, a, max(tol, abs(q) * 0.005)):  # the printed unit price is rounded to cents
             issues.append(Issue("LINE_ITEM_MATH", "warning",
                                 f"Line {idx} ({it.get('description', '')[:40]}): {q} x {u:.2f} = {q * u:.2f}, but the amount is {a:.2f}", "line_items"))
         if a is not None and a < 0 and "discount" not in str(it.get("description", "")).lower():
@@ -86,10 +86,10 @@ def check_record(inv: Invoice, low_conf: float | None = None, tol: float | None 
     if items and all(a is not None for a in amounts):
         s_items = round(sum(amounts), 2)
         if inv.subtotal is not None:
-            if not _close(s_items, inv.subtotal, tol):
+            if not _close(s_items, inv.subtotal, max(tol, len(items) * 0.005)):
                 issues.append(Issue("SUBTOTAL_MISMATCH", "error",
                                     f"Line items add up to {s_items:.2f}, but the subtotal is {inv.subtotal:.2f}", "subtotal"))
-        elif inv.tax is None and inv.total is not None and not _close(s_items, inv.total, tol):
+        elif inv.tax is None and inv.total is not None and not _close(s_items, inv.total, max(tol, len(items) * 0.005)):
             issues.append(Issue("SUBTOTAL_MISMATCH", "error",
                                 f"Line items add up to {s_items:.2f}, but the total is {inv.total:.2f}", "total"))
     if inv.subtotal is not None and inv.tax is not None and inv.total is not None:
