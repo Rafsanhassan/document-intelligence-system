@@ -121,7 +121,9 @@ All settings are environment variables (see [.env.example](.env.example)).
 | GET | `/api/invoices` | Keyword filtering: `q`, `status`, `supplier`, `customer`, `currency`, `issue_code`, `date_from`, `date_to`, `min_total`, `max_total`, `document_id`, `sort`, paging |
 | GET | `/api/invoices/{id}` | Structured invoice JSON with issues |
 | PATCH | `/api/invoices/{id}` | Manual correction of any field or the line items; audited, then re-validated |
-| GET | `/api/invoices/{id}/corrections` | Correction history |
+| POST | `/api/invoices/{id}/approve` | Accept a flagged invoice as it is |
+| POST | `/api/invoices/{id}/reopen` | Undo an approval |
+| GET | `/api/invoices/{id}/corrections` | Review history: corrections, approvals and reopenings |
 | POST | `/api/invoices/{id}/revalidate` | Run validation again |
 | GET | `/api/search` | `q`, `mode` = `keyword`, `semantic` or `hybrid` |
 | GET | `/api/stats` | Counts by status and issue type, queue depth, average processing time |
@@ -160,7 +162,9 @@ Example: extracted invoice JSON
 | `CROSS_SOURCE_MISMATCH` | error | The same invoice in another source (PDF or spreadsheet) has different values |
 | `CROSS_VERIFIED` | info | The invoice matches its record in another source |
 
-Any error or warning sends the invoice to the review queue. Amounts are compared with a 0.02 tolerance for rounding.
+Any error or warning sends the invoice to the review queue. Amounts are compared with a 0.02 tolerance for rounding, slightly more where a printed unit price or several lines are themselves rounded.
+
+A reviewer compares a flagged invoice with the original file and either corrects the values, which runs the checks again, or approves it as it is. An approval is recorded in the review history, can be undone, and ends by itself if a later check finds something new.
 
 ## Tests and evaluation
 
