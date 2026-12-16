@@ -12,7 +12,8 @@ Rules (code, severity):
   CROSS_SOURCE_MISMATCH  error  the same invoice number in another source carries different values
   CROSS_VERIFIED         info   the same invoice matches another source (e.g. PDF vs Excel register)
 Any error or warning puts the invoice into the manual review queue. A reviewer can approve an invoice as it is;
-the approval holds until validation finds a problem the reviewer has not seen.
+the approval holds until validation finds a problem the reviewer has not seen. A rejected invoice (for example the extra
+copy of a duplicate) stays rejected until it is reopened, and other invoices are no longer compared with it.
 """
 from __future__ import annotations
 
@@ -125,7 +126,7 @@ def check_against_others(db: Session, inv: Invoice) -> list[Issue]:
     rows = db.execute(
         select(Invoice, Document.file_type, Document.filename, Document.sha256)
         .join(Document, Invoice.document_id == Document.id)
-        .where(Invoice.invoice_number_norm == inv.invoice_number_norm, Invoice.id != inv.id)
+        .where(Invoice.invoice_number_norm == inv.invoice_number_norm, Invoice.id != inv.id, Invoice.status != "rejected")
     ).all()
     issues: list[Issue] = []
     for other, ftype, fname, sha in rows:
@@ -159,7 +160,9 @@ def validate_invoice(db: Session, inv: Invoice, *, cascade: bool = True) -> list
     for i in issues:
         inv.issues.append(ValidationIssue(code=i.code, severity=i.severity, field=i.field, message=i.message,
                                           related_invoice_id=i.related_invoice_id))
-    if not any(i.severity in ("error", "warning") for i in issues):
+    if inv.status == "rejected":
+        pass  # a reviewer's decision; only reopening or correcting it changes this
+    elif not any(i.severity in ("error", "warning") for i in issues):
         inv.status = "validated"
     elif not (inv.status == "approved" and nothing_new):
         inv.status = "needs_review"

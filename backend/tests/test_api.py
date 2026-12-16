@@ -231,3 +231,20 @@ def test_a_valid_invoice_cannot_be_approved(client):
     drain()
     inv_id = client.get(f"/api/documents/{doc_id}").json()["invoices"][0]["id"]
     assert client.post(f"/api/invoices/{inv_id}/approve").status_code == 409
+
+
+def test_rejecting_the_extra_copy_clears_the_original(client):
+    doc_id, copy_id = _duplicate_pair(client)
+    original = next(i for i in client.get("/api/invoices").json()["items"] if i["id"] != copy_id)
+    assert original["status"] == "needs_review"
+
+    assert client.post(f"/api/invoices/{copy_id}/reject").json()["status"] == "rejected"
+    assert client.get(f"/api/invoices/{original['id']}").json()["status"] == "validated"
+    assert client.get("/api/invoices", params={"status": "needs_review"}).json()["total"] == 0
+    assert client.get(f"/api/documents/{doc_id}/status").json()["status"] == "completed"
+    assert client.get(f"/api/invoices/{copy_id}/corrections").json()[0]["new_value"] == "rejected"
+    assert client.post(f"/api/invoices/{copy_id}/revalidate").json()["status"] == "rejected"
+    assert client.post(f"/api/invoices/{original['id']}/reject").status_code == 409  # a valid invoice
+
+    assert client.post(f"/api/invoices/{copy_id}/reopen").json()["status"] == "needs_review"
+    assert client.get(f"/api/invoices/{original['id']}").json()["status"] == "needs_review"

@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/invoices", tags=["invoices"])
 @router.get("", response_model=Page)
 def list_invoices(
     q: str | None = Query(None, max_length=200, description="keyword: number, supplier or customer contains"),
-    status: str | None = Query(None, description="validated | needs_review | approved"),
+    status: str | None = Query(None, description="validated | needs_review | approved | rejected"),
     supplier: str | None = Query(None, max_length=200),
     customer: str | None = Query(None, max_length=200),
     currency: str | None = Query(None, max_length=3),
@@ -114,8 +114,8 @@ def correct_invoice(inv_id: str, patch: InvoicePatch, db: Session = Depends(get_
             inv.invoice_number_norm = norm_invoice_number(new)
     inv.confidence = conf
     inv.corrected = True
-    if inv.status == "approved":
-        inv.status = "needs_review"  # the approval was for the old values
+    if inv.status in ("approved", "rejected"):
+        inv.status = "needs_review"  # the decision was about the old values
     db.flush()
     validate_invoice(db, inv)
     doc = inv.document
@@ -131,6 +131,7 @@ def _set_review_status(db: Session, inv: Invoice, new: str) -> Invoice:
     db.add(Correction(invoice_id=inv.id, field="status", old_value=inv.status, new_value=new))
     inv.status = new
     db.flush()
+    validate_invoice(db, inv)  # also refreshes the invoices it is compared with
     refresh_document_status(inv.document)
     db.commit()
     db.refresh(inv)
@@ -146,12 +147,21 @@ def approve(inv_id: str, db: Session = Depends(get_db)):
     return _set_review_status(db, inv, "approved")
 
 
+@router.post("/{inv_id}/reject", response_model=InvoiceOut)
+def reject(inv_id: str, db: Session = Depends(get_db)):
+    """A reviewer decided the invoice must not be used, for example the extra copy of a duplicate. It stays on record."""
+    inv = _get(db, inv_id)
+    if inv.status != "needs_review":
+        raise HTTPException(409, "Only an invoice that needs review can be rejected")
+    return _set_review_status(db, inv, "rejected")
+
+
 @router.post("/{inv_id}/reopen", response_model=InvoiceOut)
 def reopen(inv_id: str, db: Session = Depends(get_db)):
-    """Undo an approval and put the invoice back in the review queue."""
+    """Undo an approval or rejection and put the invoice back in the review queue."""
     inv = _get(db, inv_id)
-    if inv.status != "approved":
-        raise HTTPException(409, "Only an approved invoice can be reopened")
+    if inv.status not in ("approved", "rejected"):
+        raise HTTPException(409, "Only an approved or rejected invoice can be reopened")
     return _set_review_status(db, inv, "needs_review")
 
 
