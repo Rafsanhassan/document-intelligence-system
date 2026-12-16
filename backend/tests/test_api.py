@@ -165,3 +165,26 @@ def test_delete_document(client, settings):
     assert client.delete(f"/api/documents/{doc_id}").status_code == 204
     assert client.get(f"/api/documents/{doc_id}").status_code == 404
     assert not list(settings.storage_dir.glob(f"{doc_id}*"))
+
+
+def test_upload_limit_is_per_client_behind_the_proxy(monkeypatch, settings):
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from app.security import RateLimiter
+
+    def req(ip):
+        return SimpleNamespace(client=SimpleNamespace(host="nginx"), headers={"x-real-ip": ip})
+
+    monkeypatch.setattr(settings, "trust_proxy_headers", True)
+    limit = RateLimiter(limit=1)
+    limit(req("10.0.0.1"))
+    limit(req("10.0.0.2"))
+    with pytest.raises(HTTPException):
+        limit(req("10.0.0.1"))
+    monkeypatch.setattr(settings, "trust_proxy_headers", False)  # header ignored unless explicitly trusted
+    limit = RateLimiter(limit=1)
+    limit(req("10.0.0.1"))
+    with pytest.raises(HTTPException):
+        limit(req("10.0.0.2"))

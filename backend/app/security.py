@@ -32,6 +32,12 @@ class SecurityHeaders(BaseHTTPMiddleware):
         return resp
 
 
+def client_ip(request: Request) -> str:
+    if get_settings().trust_proxy_headers and (real := request.headers.get("x-real-ip")):
+        return real.strip()[:64]
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimiter:
     """Sliding-window limiter per client IP for upload endpoints."""
 
@@ -41,7 +47,7 @@ class RateLimiter:
         self.lock = threading.Lock()
 
     def __call__(self, request: Request) -> None:
-        ip = request.client.host if request.client else "unknown"
+        ip = client_ip(request)
         now = time.monotonic()
         with self.lock:
             if len(self.hits) > 10_000:  # drop idle clients so memory stays bounded

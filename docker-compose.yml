@@ -18,12 +18,13 @@ services:
       STORAGE_DIR: /data/uploads
       EMBEDDED_WORKER: "false"          # processing runs in the worker service
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TRUST_PROXY_HEADERS: "true"       # nginx sets X-Real-IP; port 8000 is bound to localhost only
       API_KEY: ${API_KEY:-}
       CORS_ORIGINS: http://localhost:8080
     volumes: [uploads:/data/uploads]
     depends_on:
       db: {condition: service_healthy}
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
 
   worker:
     build: ./backend

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     # Security
     api_key: str = ""  # when set, every /api route except /api/health needs the X-API-Key header
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    trust_proxy_headers: bool = False  # true only when every request arrives through our own reverse proxy
     max_upload_mb: int = 200
     max_files_per_request: int = 50
 
