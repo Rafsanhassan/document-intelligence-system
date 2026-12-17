@@ -2,22 +2,24 @@
 
 Command: `cd backend && pytest -v` (also saved as JUnit XML in [test-results.xml](test-results.xml)).
 
-Run on 2026-12-16, Windows 11, Python 3.13.7, SQLite, hashing embedder (no model download needed for tests).
+Run on 2026-12-17, Windows 11, Python 3.13.7, SQLite, hashing embedder (no model download needed for tests).
 
-**Result: 91 passed in 44.59s**
+**Result: 97 passed in 46.60s**
 
 | Module | Area | Tests |
 |---|---|---|
 | test_processing | Document processing, OCR, images, spreadsheets, corrupted files | 23 passed |
 | test_extraction | Rule extraction, segmentation, spreadsheet mapping, Gemini client (mocked HTTP), grounding, fallback | 35 passed |
-| test_validation | Validation rules, duplicates, cross-source verification | 10 passed |
-| test_api | REST API end to end, corrections, search, retries, security | 17 passed |
+| test_validation | Validation rules, duplicates, cross-source verification | 12 passed |
+| test_api | REST API end to end, corrections, search, retries, security | 21 passed |
 | test_queue | Job queue: claiming, heartbeats, retries, stale locks, concurrency | 6 passed |
 
 ## Full list
 
 ```
+tests/test_api.py::test_a_valid_invoice_cannot_be_approved PASSED
 tests/test_api.py::test_api_key_required_when_configured PASSED
+tests/test_api.py::test_approval_ends_when_something_new_is_found PASSED
 tests/test_api.py::test_correction_input_is_validated PASSED
 tests/test_api.py::test_delete_document PASSED
 tests/test_api.py::test_failed_job_and_reprocess PASSED
@@ -25,6 +27,8 @@ tests/test_api.py::test_filename_is_sanitised_and_stored_safely PASSED
 tests/test_api.py::test_filters PASSED
 tests/test_api.py::test_health PASSED
 tests/test_api.py::test_manual_correction_is_audited_and_revalidated PASSED
+tests/test_api.py::test_rejecting_the_extra_copy_clears_the_original PASSED
+tests/test_api.py::test_reviewer_can_approve_and_reopen PASSED
 tests/test_api.py::test_search[hybrid] PASSED
 tests/test_api.py::test_search[keyword] PASSED
 tests/test_api.py::test_search[semantic] PASSED
@@ -104,8 +108,10 @@ tests/test_validation.py::test_invalid_numbers_and_dates PASSED
 tests/test_validation.py::test_line_item_math PASSED
 tests/test_validation.py::test_low_confidence_flag_and_correction_clears_it PASSED
 tests/test_validation.py::test_missing_fields PASSED
+tests/test_validation.py::test_rounded_unit_prices_are_accepted PASSED
 tests/test_validation.py::test_rounding_tolerance PASSED
 tests/test_validation.py::test_same_number_other_supplier_is_not_a_duplicate PASSED
+tests/test_validation.py::test_small_errors_on_large_amounts_are_caught PASSED
 tests/test_validation.py::test_subtotal_vs_line_items PASSED
 tests/test_validation.py::test_total_mismatch PASSED
 ```
