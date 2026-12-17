@@ -16,6 +16,7 @@ Upload invoices and financial documents (PDF, scanned PDF, JPG, PNG, TIFF, XLSX,
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Evaluation report, rule-based extractor |
 | [docs/EVALUATION_GEMINI.md](docs/EVALUATION_GEMINI.md) | Evaluation report, rules + Gemini |
 | [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md) | Automated test results |
+| [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) | AI prompts and disclosure of AI-assisted development |
 | [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) | Demo script for the application walkthrough |
 
 ## Architecture at a glance
