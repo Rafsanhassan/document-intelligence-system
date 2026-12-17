@@ -7,7 +7,7 @@ Upload invoices and financial documents (PDF, scanned PDF, JPG, PNG, TIFF, XLSX,
 - **Validation:** missing fields, invalid numbers and dates, line-item and total arithmetic, duplicates, and conflicts between sources. Anything doubtful goes to a manual review queue.
 - **API:** uploads, processing status and progress, results, keyword filters, semantic and hybrid search, manual corrections with an audit trail, and reprocessing of failed jobs. Long work runs in background workers.
 - **Frontend:** multi-file upload with live progress, document browser, processing history, invoice editor, review queue and search.
-- **Testing:** 91 automated tests plus an evaluation over a labelled dataset of 402 invoices, with measured accuracy and timings.
+- **Testing:** 97 automated tests plus an evaluation over a labelled dataset of 402 invoices, with measured accuracy and timings.
 
 | Document | Contents |
 |---|---|
@@ -172,7 +172,7 @@ A reviewer compares a flagged invoice with the original file and corrects the va
 
 ```bash
 cd backend
-pytest -q                                   # 91 tests
+pytest -q                                   # 97 tests
 python scripts/generate_dataset.py          # labelled dataset -> data/eval (deterministic, seed 42)
 python scripts/evaluate.py                  # -> docs/EVALUATION.md + docs/eval_results.json
 python scripts/evaluate.py --extractor llm --skip-bulk --name GEMINI  # with Gemini -> docs/EVALUATION_GEMINI.md
@@ -195,9 +195,11 @@ One worker thread on a 12-core Windows laptop. Full reports: [rules only](docs/E
 | Line items precision / recall | 99.21% / 99.06% | 99.0% / 98.03% |
 | Injected defects caught by validation | 100% | 100% |
 | Clean invoices sent to review (false alarms) | 10.18% | 12.33% |
-| Processing time per file, median / p95 | 0.49 s / 2.81 s | 4.29 s / 6.67 s (includes quota waits) |
+| Processing time per file, median / p95 | 0.48 s / 2.55 s | 5.88 s / 13.67 s (includes quota waits and retries) |
 
-Throughput without Gemini: a 300-page digital PDF in 8.1 s (37.1 pages/s), scanned pages at 2.06 s each. Search finds a relevant invoice in the top 5 for every test query in all three modes.
+Throughput without Gemini: a 300-page digital PDF in 8.1 s (37.1 pages/s), scanned pages at 2.18 s each. Search finds a relevant invoice in the top 5 for every test query in all three modes.
+
+Gemini was temporarily unavailable for 2 of the 59 PDF and image invoices in this run. The rule extractor handled them, as designed.
 
 How far to trust these figures: the dataset is synthetic (fixed seed, reproducible), so real supplier documents will vary more. The first Gemini run scored 98.93% on fields and 87% on line items; its errors led to two fixes that were then confirmed on the same dataset, so the Gemini figures on the familiar layouts are optimistic. The held-out layout was already at 100% in that first run.
 
