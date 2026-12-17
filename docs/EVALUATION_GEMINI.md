@@ -1,6 +1,6 @@
 # Evaluation report
 
-Measured on 2026-12-16T09:27:18+00:00 (Windows-11-10.0.26300-SP0, 12 logical CPUs, Python 3.13.7).
+Measured on 2026-12-17T09:59:04+00:00 (Windows-11-10.0.26300-SP0, 12 logical CPUs, Python 3.13.7).
 Extractor: **gemini + rules**. Every number below was produced by `python scripts/evaluate.py`; nothing is estimated.
 
 ## Dataset
@@ -14,8 +14,8 @@ The documents are synthetic, so these numbers describe these layouts and degrada
 | Metric | Value |
 |---|---|
 | Model | gemini-3.5-flash-lite |
-| Invoices by extraction method (hybrid = Gemini + rules; rules = Gemini unavailable) | 59 hybrid, 23 spreadsheet |
-| Gemini response time, median (ms) | 1898 |
+| Invoices by extraction method (hybrid = Gemini + rules; rules = Gemini unavailable) | 57 hybrid, 2 rules, 23 spreadsheet |
+| Gemini response time, median (ms) | 2079 |
 | Document success rate (valid files processed) | 100.0% |
 | Document failure rate (valid files) | 0.0% |
 | Corrupted files failed cleanly with a reason | 4/4 |
@@ -27,9 +27,9 @@ The documents are synthetic, so these numbers describe these layouts and degrada
 | Line items recall | 98.03% |
 | Injected defects caught by validation | 100.0% |
 | Clean invoices sent to review (false-alarm rate) | 12.33% |
-| Processing time per file, mean (ms) | 5031 |
-| Processing time per file, median (ms) | 4293 |
-| Processing time per file, p95 (ms) | 6668 |
+| Processing time per file, mean (ms) | 8456 |
+| Processing time per file, median (ms) | 5880 |
+| Processing time per file, p95 (ms) | 13670 |
 
 ## Accuracy by field
 
@@ -48,18 +48,18 @@ The documents are synthetic, so these numbers describe these layouts and degrada
 
 | Source | Field accuracy | Mean processing time (ms) |
 |---|---|---|
-| digital_pdf | 100.0% | 4392 |
-| heldout_layout_digital | 100.0% | 4831 |
-| heldout_layout_scanned | 100.0% | 4880 |
-| image_heavy | 100.0% | 4191 |
-| image_light | 100.0% | 4163 |
-| image_medium | 100.0% | 5288 |
-| multi_invoice_pdf | 100.0% | 43792 |
-| scanned_pdf | 100.0% | 4287 |
-| spreadsheet_csv | 100.0% | 122 |
-| spreadsheet_xls | 100.0% | 113 |
-| spreadsheet_xlsx | 100.0% | 399 |
-| spreadsheet_xlsx_form | 100.0% | 2908 |
+| digital_pdf | 100.0% | 5271 |
+| heldout_layout_digital | 100.0% | 6902 |
+| heldout_layout_scanned | 100.0% | 10894 |
+| image_heavy | 100.0% | 8423 |
+| image_light | 100.0% | 8117 |
+| image_medium | 100.0% | 7541 |
+| multi_invoice_pdf | 100.0% | 84491 |
+| scanned_pdf | 100.0% | 9164 |
+| spreadsheet_csv | 100.0% | 101 |
+| spreadsheet_xls | 100.0% | 92 |
+| spreadsheet_xlsx | 100.0% | 523 |
+| spreadsheet_xlsx_form | 100.0% | 8792 |
 
 ### How to read these numbers
 
@@ -75,9 +75,9 @@ Processing times include waiting for the Gemini requests-per-minute quota, so th
 
 | Mode | Queries | Hit in top 5 | Mean latency (ms) |
 |---|---|---|---|
-| keyword | 25 | 100.0% | 5.6 |
-| semantic | 25 | 100.0% | 12.5 |
-| hybrid | 25 | 100.0% | 13.6 |
+| keyword | 25 | 100.0% | 7.6 |
+| semantic | 25 | 100.0% | 13.9 |
+| hybrid | 25 | 100.0% | 14.0 |
 
 Keyword queries use the invoice number; semantic and hybrid queries use a description such as "<supplier> invoice for <customer>" (a hit is the right invoice or the right supplier in the top 5).
 
@@ -89,60 +89,60 @@ No header-field errors in this run.
 
 | File | Status | Pages (OCR) | Invoices found / expected | Time (ms) |
 |---|---|---|---|---|
-| digital_pdf/invoice_001.pdf | completed | 1 (0) | 1 / 1 | 3721 |
-| digital_pdf/invoice_002.pdf | completed | 1 (0) | 1 / 1 | 6668 |
-| digital_pdf/invoice_003.pdf | completed | 1 (0) | 1 / 1 | 5466 |
-| digital_pdf/invoice_004.pdf | needs_review | 1 (0) | 1 / 1 | 3015 |
-| digital_pdf/invoice_005.pdf | completed | 1 (0) | 1 / 1 | 4143 |
-| digital_pdf/invoice_006.pdf | completed | 1 (0) | 1 / 1 | 4830 |
-| digital_pdf/invoice_007.pdf | needs_review | 1 (0) | 1 / 1 | 4139 |
-| digital_pdf/invoice_008.pdf | needs_review | 1 (0) | 1 / 1 | 4045 |
-| digital_pdf/invoice_009.pdf | completed | 1 (0) | 1 / 1 | 3961 |
-| digital_pdf/invoice_010.pdf | needs_review | 1 (0) | 1 / 1 | 4513 |
-| digital_pdf/invoice_011.pdf | completed | 1 (0) | 1 / 1 | 5216 |
-| digital_pdf/invoice_012.pdf | completed | 1 (0) | 1 / 1 | 3237 |
-| digital_pdf/invoice_013.pdf | completed | 1 (0) | 1 / 1 | 4401 |
-| digital_pdf/invoice_014.pdf | completed | 1 (0) | 1 / 1 | 4325 |
-| digital_pdf/invoice_015.pdf | completed | 1 (0) | 1 / 1 | 4205 |
-| scanned_pdf/scan_016.pdf | completed | 1 (1) | 1 / 1 | 4318 |
-| scanned_pdf/scan_017.pdf | completed | 1 (1) | 1 / 1 | 4029 |
-| scanned_pdf/scan_018.pdf | needs_review | 1 (1) | 1 / 1 | 4574 |
-| scanned_pdf/scan_019.pdf | completed | 1 (1) | 1 / 1 | 4106 |
-| scanned_pdf/scan_020.pdf | completed | 1 (1) | 1 / 1 | 4755 |
-| scanned_pdf/scan_021.pdf | completed | 1 (1) | 1 / 1 | 4419 |
-| scanned_pdf/scan_022.pdf | needs_review | 1 (1) | 1 / 1 | 4466 |
-| scanned_pdf/scan_023.pdf | completed | 1 (1) | 1 / 1 | 3627 |
-| image/photo_024_light.png | needs_review | 1 (1) | 1 / 1 | 4078 |
-| image/photo_025_medium.jpg | completed | 1 (1) | 1 / 1 | 5876 |
-| image/photo_026_heavy.tiff | completed | 1 (1) | 1 / 1 | 4130 |
-| image/photo_027_light.png | needs_review | 1 (1) | 1 / 1 | 4448 |
-| image/photo_028_medium.jpg | completed | 1 (1) | 1 / 1 | 8271 |
-| image/photo_029_heavy.tiff | needs_review | 1 (1) | 1 / 1 | 4436 |
-| image/photo_030_light.png | needs_review | 1 (1) | 1 / 1 | 4293 |
-| image/photo_031_medium.jpg | completed | 1 (1) | 1 / 1 | 3881 |
-| image/photo_032_heavy.tiff | completed | 1 (1) | 1 / 1 | 4007 |
-| image/photo_033_medium.png | needs_review | 1 (1) | 1 / 1 | 4537 |
-| image/photo_034_medium.jpg | completed | 1 (1) | 1 / 1 | 4986 |
-| image/photo_035_medium.tiff | completed | 1 (1) | 1 / 1 | 4174 |
-| image/resubmitted_copy.png | needs_review | 1 (1) | 1 / 1 | 3833 |
-| multi_invoice/batch_10_invoices.pdf | needs_review | 11 (0) | 10 / 10 | 43792 |
-| spreadsheet/ap_register.xlsx | needs_review | 3 (0) | 8 / 8 | 399 |
-| spreadsheet/vendor_lines.xls | completed | 1 (0) | 5 / 5 | 113 |
-| spreadsheet/erp_export.csv | needs_review | 1 (0) | 10 / 10 | 122 |
-| spreadsheet/invoice_form.xlsx | completed | 1 (0) | 1 / 1 | 2908 |
+| digital_pdf/invoice_001.pdf | completed | 1 (0) | 1 / 1 | 2524 |
+| digital_pdf/invoice_002.pdf | completed | 1 (0) | 1 / 1 | 12598 |
+| digital_pdf/invoice_003.pdf | completed | 1 (0) | 1 / 1 | 5781 |
+| digital_pdf/invoice_004.pdf | needs_review | 1 (0) | 1 / 1 | 7090 |
+| digital_pdf/invoice_005.pdf | completed | 1 (0) | 1 / 1 | 6127 |
+| digital_pdf/invoice_006.pdf | completed | 1 (0) | 1 / 1 | 4681 |
+| digital_pdf/invoice_007.pdf | needs_review | 1 (0) | 1 / 1 | 4168 |
+| digital_pdf/invoice_008.pdf | needs_review | 1 (0) | 1 / 1 | 5463 |
+| digital_pdf/invoice_009.pdf | completed | 1 (0) | 1 / 1 | 3835 |
+| digital_pdf/invoice_010.pdf | needs_review | 1 (0) | 1 / 1 | 3906 |
+| digital_pdf/invoice_011.pdf | completed | 1 (0) | 1 / 1 | 4270 |
+| digital_pdf/invoice_012.pdf | completed | 1 (0) | 1 / 1 | 4241 |
+| digital_pdf/invoice_013.pdf | completed | 1 (0) | 1 / 1 | 3855 |
+| digital_pdf/invoice_014.pdf | completed | 1 (0) | 1 / 1 | 5324 |
+| digital_pdf/invoice_015.pdf | completed | 1 (0) | 1 / 1 | 5206 |
+| scanned_pdf/scan_016.pdf | completed | 1 (1) | 1 / 1 | 7208 |
+| scanned_pdf/scan_017.pdf | completed | 1 (1) | 1 / 1 | 8192 |
+| scanned_pdf/scan_018.pdf | needs_review | 1 (1) | 1 / 1 | 4918 |
+| scanned_pdf/scan_019.pdf | completed | 1 (1) | 1 / 1 | 8442 |
+| scanned_pdf/scan_020.pdf | completed | 1 (1) | 1 / 1 | 4763 |
+| scanned_pdf/scan_021.pdf | completed | 1 (1) | 1 / 1 | 19065 |
+| scanned_pdf/scan_022.pdf | needs_review | 1 (1) | 1 / 1 | 13670 |
+| scanned_pdf/scan_023.pdf | completed | 1 (1) | 1 / 1 | 7056 |
+| image/photo_024_light.png | needs_review | 1 (1) | 1 / 1 | 8016 |
+| image/photo_025_medium.jpg | completed | 1 (1) | 1 / 1 | 4863 |
+| image/photo_026_heavy.tiff | completed | 1 (1) | 1 / 1 | 4474 |
+| image/photo_027_light.png | needs_review | 1 (1) | 1 / 1 | 10366 |
+| image/photo_028_medium.jpg | completed | 1 (1) | 1 / 1 | 4595 |
+| image/photo_029_heavy.tiff | needs_review | 1 (1) | 1 / 1 | 8042 |
+| image/photo_030_light.png | needs_review | 1 (1) | 1 / 1 | 9441 |
+| image/photo_031_medium.jpg | completed | 1 (1) | 1 / 1 | 6783 |
+| image/photo_032_heavy.tiff | completed | 1 (1) | 1 / 1 | 12752 |
+| image/photo_033_medium.png | needs_review | 1 (1) | 1 / 1 | 7931 |
+| image/photo_034_medium.jpg | completed | 1 (1) | 1 / 1 | 8617 |
+| image/photo_035_medium.tiff | completed | 1 (1) | 1 / 1 | 12457 |
+| image/resubmitted_copy.png | needs_review | 1 (1) | 1 / 1 | 4646 |
+| multi_invoice/batch_10_invoices.pdf | needs_review | 11 (0) | 10 / 10 | 84491 |
+| spreadsheet/ap_register.xlsx | needs_review | 3 (0) | 8 / 8 | 523 |
+| spreadsheet/vendor_lines.xls | completed | 1 (0) | 5 / 5 | 92 |
+| spreadsheet/erp_export.csv | needs_review | 1 (0) | 10 / 10 | 101 |
+| spreadsheet/invoice_form.xlsx | completed | 1 (0) | 1 / 1 | 8792 |
 | corrupted/truncated.pdf | failed | 0 (0) | 0 / 0 | None |
 | corrupted/garbage.png | failed | 0 (0) | 0 / 0 | None |
 | corrupted/not_really.xlsx | failed | 0 (0) | 0 / 0 | None |
 | corrupted/broken.xls | failed | 0 (0) | 0 / 0 | None |
-| heldout/heldout_382.pdf | completed | 1 (0) | 1 / 1 | 4093 |
-| heldout/heldout_383.pdf | completed | 1 (0) | 1 / 1 | 4518 |
-| heldout/heldout_384.pdf | completed | 1 (0) | 1 / 1 | 4124 |
-| heldout/heldout_385.pdf | completed | 1 (0) | 1 / 1 | 4165 |
-| heldout/heldout_386.pdf | completed | 1 (0) | 1 / 1 | 5234 |
-| heldout/heldout_387.pdf | completed | 1 (0) | 1 / 1 | 2924 |
-| heldout/heldout_388.pdf | completed | 1 (0) | 1 / 1 | 5319 |
-| heldout/heldout_389.pdf | completed | 1 (0) | 1 / 1 | 8268 |
-| heldout/heldout_scan_390.png | completed | 1 (1) | 1 / 1 | 4308 |
-| heldout/heldout_scan_391.png | completed | 1 (1) | 1 / 1 | 5374 |
-| heldout/heldout_scan_392.png | completed | 1 (1) | 1 / 1 | 5651 |
-| heldout/heldout_scan_393.png | completed | 1 (1) | 1 / 1 | 4188 |
+| heldout/heldout_382.pdf | completed | 1 (0) | 1 / 1 | 5309 |
+| heldout/heldout_383.pdf | completed | 1 (0) | 1 / 1 | 1918 |
+| heldout/heldout_384.pdf | completed | 1 (0) | 1 / 1 | 13367 |
+| heldout/heldout_385.pdf | completed | 1 (0) | 1 / 1 | 5880 |
+| heldout/heldout_386.pdf | completed | 1 (0) | 1 / 1 | 9572 |
+| heldout/heldout_387.pdf | completed | 1 (0) | 1 / 1 | 1596 |
+| heldout/heldout_388.pdf | completed | 1 (0) | 1 / 1 | 4502 |
+| heldout/heldout_389.pdf | completed | 1 (0) | 1 / 1 | 13070 |
+| heldout/heldout_scan_390.png | completed | 1 (1) | 1 / 1 | 4078 |
+| heldout/heldout_scan_391.png | completed | 1 (1) | 1 / 1 | 17342 |
+| heldout/heldout_scan_392.png | completed | 1 (1) | 1 / 1 | 13457 |
+| heldout/heldout_scan_393.png | completed | 1 (1) | 1 / 1 | 8698 |
